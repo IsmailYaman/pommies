@@ -213,12 +213,23 @@ const ZICHTBAAR = 8; // items per category shown directly; the rest behind "Nog 
 
 function Kaart({ menu, bestelUrl, reduce }: { menu: SiteData["menu"]; bestelUrl: string; reduce: boolean }) {
   const item = (p: SiteData["menu"][number]["producten"][number]) => (
-    <div className="flex items-baseline gap-3">
-      <span className={`text-lg font-medium ${p.uitverkocht ? "text-[var(--soft)] line-through" : ""}`}>{p.naam}</span>
-      <span aria-hidden className="mb-1 flex-1 border-b border-dotted border-[var(--line)]" />
-      {p.uitverkocht ? (
-        <span className="text-[12px] font-semibold uppercase tracking-[.14em] text-[var(--soft)]">Uitverkocht</span>
-      ) : p.prijsCenten !== undefined && <span className="tabular-nums">€ {euro(p.prijsCenten)}</span>}
+    <div className="flex items-center gap-4">
+      {/* Cut-out PNGs from onesix; ?width= makes their CDN serve a small AVIF/WebP. Empty slot keeps names aligned. */}
+      <span className="size-14 shrink-0 sm:size-16">
+        {p.afbeelding && (
+          // eslint-disable-next-line @next/next/no-img-element -- onesix CDN already resizes
+          <img src={`${p.afbeelding}?width=128`} srcSet={`${p.afbeelding}?width=128 128w, ${p.afbeelding}?width=256 256w`} sizes="64px"
+            alt="" width={64} height={64} loading="lazy" decoding="async"
+            className={`size-full object-contain ${p.uitverkocht ? "opacity-35 grayscale" : ""}`} />
+        )}
+      </span>
+      <div className="flex min-w-0 flex-1 items-baseline gap-3">
+        <span className={`text-lg font-medium ${p.uitverkocht ? "text-[var(--soft)] line-through" : ""}`}>{p.naam}</span>
+        <span aria-hidden className="mb-1 flex-1 border-b border-dotted border-[var(--line)]" />
+        {p.uitverkocht ? (
+          <span className="text-[12px] font-semibold uppercase tracking-[.14em] text-[var(--soft)]">Uitverkocht</span>
+        ) : p.prijsCenten !== undefined && <span className="shrink-0 tabular-nums">€ {euro(p.prijsCenten)}</span>}
+      </div>
     </div>
   );
   return (
