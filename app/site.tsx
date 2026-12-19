@@ -3,7 +3,7 @@
 // One-pager in the dark "film" style (from klantenwerving-yamotion's film-site.tsx): everything follows the scroll
 // position; only the logo intro and the marquee move by themselves. With "reduce motion" the video is a still image.
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { MotionConfig, motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react";
+import { MotionConfig, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react";
 import { ReactLenis } from "lenis/react";
 import "lenis/dist/lenis.css";
 import { openNu, WEEK, type Tijd } from "@/lib/open";
@@ -40,6 +40,7 @@ export function Site({ data }: { data: SiteData }) {
         <main id="top">
           <Hero kop={info.kop} telefoon={info.telefoon} bestelUrl={info.bestelUrl} tijden={info.tijden} reduce={reduce} />
           <Statement tekst={info.intro} />
+          <Sfeer reduce={reduce} />
           <div className="mx-auto max-w-[1440px] px-5 sm:px-8"><Band reduce={reduce} /></div>
           {data.acties.length > 0 && <Acties acties={data.acties} />}
           <Kaart menu={data.menu} bestelUrl={info.bestelUrl} reduce={reduce} />
@@ -186,6 +187,45 @@ function Statement({ tekst }: { tekst: string }) {
 function Woord({ p, van, tot, children }: { p: MotionValue<number>; van: number; tot: number; children: string }) {
   const opacity = useTransform(p, [van, tot], [0.14, 1]);
   return <><motion.span style={{ opacity }}>{children}</motion.span>{" "}</>;
+}
+
+// Photos from Pommies' own Facebook page (19-12-2026), 4:5, in public/sfeer/.
+const SFEER = [
+  "Burger op de grill tussen de vlammen",
+  "Doorgesneden burger met friet",
+  "Tafel vol burgers, kip en broodjes",
+  "Spareribs worden aangesneden, met friet en sauzen",
+  "Broodje in de hand, blikje cola ernaast",
+  "Mandje friet met kipstukken",
+];
+
+/** A strip of photos that drifts sideways while you scroll past; with reduced motion it is a normal swipeable row. */
+function Sfeer({ reduce }: { reduce: boolean }) {
+  const ref = useRef<HTMLElement>(null);
+  const lijst = useRef<HTMLUListElement>(null);
+  const afstand = useMotionValue(0); // how far the strip must move so the last photo ends at the right edge
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
+  const x = useTransform([scrollYProgress, afstand], ([p, a]: number[]) => -Math.min(1, Math.max(0, (p - 0.15) / 0.7)) * a);
+  useEffect(() => {
+    const meet = () => afstand.set(Math.max(0, (lijst.current?.scrollWidth ?? 0) - window.innerWidth));
+    meet();
+    window.addEventListener("resize", meet);
+    return () => window.removeEventListener("resize", meet);
+  }, [afstand]);
+  return (
+    <section ref={ref} aria-label="Sfeerbeelden" className="overflow-hidden py-[4svh]">
+      <motion.ul ref={lijst} style={reduce ? undefined : { x }}
+        className={`flex gap-4 px-5 sm:gap-6 sm:px-8 ${reduce ? "snap-x overflow-x-auto" : "w-max"}`}>
+        {SFEER.map((alt, i) => (
+          <li key={alt} className="w-[68vw] shrink-0 snap-start sm:w-[38vw] lg:w-[26vw]">
+            {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized WebP in public/ */}
+            <img src={`/sfeer/${i + 1}.webp`} alt={alt} width={900} height={1125} loading="lazy" decoding="async"
+              className="aspect-[4/5] w-full rounded-3xl object-cover" />
+          </li>
+        ))}
+      </motion.ul>
+    </section>
+  );
 }
 
 function Acties({ acties }: { acties: SiteData["acties"] }) {
