@@ -1,0 +1,164 @@
+import { defineArrayMember, defineField, defineType } from "sanity";
+import { BellIcon } from "@sanity/icons/Bell";
+import { CogIcon } from "@sanity/icons/Cog";
+import { DesktopIcon } from "@sanity/icons/Desktop";
+import { MenuIcon } from "@sanity/icons/Menu";
+
+const DAGEN = ["maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag", "zondag"];
+const TIJD = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+// Singleton, id "settings" (see sanity/structure.ts).
+export const settings = defineType({
+  name: "settings",
+  title: "Instellingen",
+  type: "document",
+  icon: CogIcon,
+  fields: [
+    defineField({ name: "kop", title: "Kop in de video", type: "string", validation: (r) => r.required().max(60) }),
+    defineField({ name: "intro", title: "Introtekst", type: "text", rows: 3 }),
+    defineField({ name: "telefoon", title: "Telefoon", type: "string", initialValue: "+31105916760" }),
+    defineField({ name: "adres", title: "Adres", type: "text", rows: 2, initialValue: "Koningshoek 92295\n3144 BA Maassluis" }),
+    defineField({
+      name: "bestelUrl",
+      title: "Link naar bestellen",
+      type: "url",
+      initialValue: "https://online.byonesix.com/pommies",
+      validation: (r) => r.required(),
+    }),
+    defineField({
+      name: "openingstijden",
+      title: "Openingstijden",
+      type: "array",
+      validation: (r) => r.max(7),
+      of: [
+        defineArrayMember({
+          type: "object",
+          name: "dag",
+          fields: [
+            defineField({ name: "dag", type: "string", options: { list: DAGEN }, validation: (r) => r.required() }),
+            defineField({ name: "gesloten", type: "boolean", initialValue: false }),
+            defineField({
+              name: "open",
+              title: "Open (uu:mm)",
+              type: "string",
+              hidden: ({ parent }) => parent?.gesloten,
+              validation: (r) => r.regex(TIJD, { name: "tijd" }),
+            }),
+            defineField({
+              name: "dicht",
+              title: "Dicht (uu:mm)",
+              type: "string",
+              hidden: ({ parent }) => parent?.gesloten,
+              validation: (r) => r.regex(TIJD, { name: "tijd" }),
+            }),
+          ],
+          preview: {
+            select: { dag: "dag", open: "open", dicht: "dicht", gesloten: "gesloten" },
+            prepare: ({ dag, open, dicht, gesloten }) => ({
+              title: dag,
+              subtitle: gesloten ? "Gesloten" : `${open ?? "?"} – ${dicht ?? "?"}`,
+            }),
+          },
+        }),
+      ],
+    }),
+  ],
+});
+
+export const actie = defineType({
+  name: "actie",
+  title: "Actiebanner",
+  type: "document",
+  icon: BellIcon,
+  fields: [
+    defineField({ name: "titel", type: "string", validation: (r) => r.required().max(60) }),
+    defineField({ name: "tekst", type: "text", rows: 2 }),
+    defineField({ name: "afbeelding", type: "image", options: { hotspot: true } }),
+    defineField({
+      name: "toonOp",
+      title: "Tonen op",
+      type: "array",
+      of: [{ type: "string" }],
+      options: { list: [{ title: "Website", value: "website" }, { title: "Tv's", value: "tv" }], layout: "grid" },
+      initialValue: ["website", "tv"],
+    }),
+    defineField({ name: "tot", title: "Tonen tot en met", type: "date", description: "Leeg = blijft staan" }),
+  ],
+});
+
+export const tv = defineType({
+  name: "tv",
+  title: "Tv",
+  type: "document",
+  icon: DesktopIcon,
+  fields: [
+    defineField({
+      name: "nummer",
+      type: "number",
+      description: "Deze tv toont pommies.nl/tv/<nummer>",
+      validation: (r) =>
+        r.required().integer().min(1).custom(async (nummer, { document, getClient }) => {
+          const id = document?._id.replace(/^drafts\./, "");
+          const dubbel = await getClient({ apiVersion: "2026-12-01" }).fetch<number>(
+            `count(*[_type == "tv" && nummer == $nummer && !(_id in [$id, "drafts." + $id])])`,
+            { nummer, id },
+          );
+          return dubbel ? "Dit nummer is al in gebruik" : true;
+        }),
+    }),
+    defineField({ name: "naam", type: "string", description: "Bijv. 'Links boven de counter'" }),
+    defineField({
+      name: "categorieen",
+      title: "Categorieën",
+      type: "array",
+      of: [defineArrayMember({ type: "reference", to: [{ type: "menuCategorie" }], weak: true })],
+      validation: (r) => r.required().min(1).unique(),
+    }),
+  ],
+  preview: {
+    select: { nummer: "nummer", naam: "naam" },
+    prepare: ({ nummer, naam }) => ({ title: `Tv ${nummer ?? "?"}`, subtitle: naam }),
+  },
+});
+
+// Filled by the onesix sync (lib/onesix/sync.ts), read-only in Studio: change the menu in onesix.
+export const menuCategorie = defineType({
+  name: "menuCategorie",
+  title: "Menucategorie (uit onesix)",
+  type: "document",
+  icon: MenuIcon,
+  readOnly: true,
+  fields: [
+    defineField({ name: "naam", type: "string" }),
+    defineField({ name: "onesixId", type: "string" }),
+    defineField({ name: "volgorde", type: "number" }),
+    defineField({ name: "inOnesix", title: "Staat nog in onesix", type: "boolean" }),
+    defineField({
+      name: "producten",
+      type: "array",
+      of: [
+        defineArrayMember({
+          type: "object",
+          name: "product",
+          fields: [
+            defineField({ name: "naam", type: "string" }),
+            defineField({ name: "prijsCenten", type: "number" }),
+            defineField({ name: "uitverkocht", type: "boolean" }),
+            defineField({ name: "afbeelding", type: "url" }),
+          ],
+          preview: {
+            select: { title: "naam", prijs: "prijsCenten", uit: "uitverkocht" },
+            prepare: ({ title, prijs, uit }) => ({
+              title,
+              subtitle: uit ? "Niet beschikbaar" : `€ ${(prijs / 100).toFixed(2).replace(".", ",")}`,
+            }),
+          },
+        }),
+      ],
+    }),
+  ],
+  orderings: [{ title: "Volgorde", name: "volgorde", by: [{ field: "volgorde", direction: "asc" }] }],
+  preview: { select: { title: "naam", inOnesix: "inOnesix" }, prepare: ({ title, inOnesix }) => ({ title, subtitle: inOnesix ? "" : "Niet meer in onesix" }) },
+});
+
+export const schemaTypes = [settings, actie, tv, menuCategorie];

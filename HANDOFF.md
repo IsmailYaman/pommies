@@ -1,0 +1,92 @@
+# Pommies: website + menu op de tv's
+
+Overdracht uit een sparsessie op 18-12-2026. Lees dit eerst en ga daarna verder met het bouwplan.
+
+## De klant
+
+Snackbar Pommies, Koningshoek 92295, 3144 BA Maassluis. Telefoon +31105916760, KvK 34100647.
+Hij wil drie dingen:
+
+1. Een simpele website met beweging (video in de hero).
+2. Het menu op de smart-tv's achter de counter, met dezelfde gegevens als de website.
+3. Zelf de inhoud kunnen aanpassen.
+
+Het is een betalende klant (one-off), geen lead uit de klantenwerving-app.
+
+## Wat er nu is
+
+- `pommies.nl` stuurt met een 301 door naar `https://online.byonesix.com/pommies`. Dat is zijn bestelsite op het platform onesix (footer: "© onesix", byonesix.com).
+- Onesix ondersteunt eigen domeinen: de pagina bevat `window.__ONESIX_REQUEST__ = {"domain":{"kind":"primary","customDomains":true},...}`.
+- Domein en hosting zitten bij ezisp (Plesk, PHP 7.4). Nameservers: ns1.ezisp.org, ns2.ezisp.nl, ns3.ez-isp.com. A-record 91.213.13.53, www is een CNAME naar pommies.nl.
+- Mail draait ook daar: MX `10 mail.pommies.nl`. **Bij het omzetten alleen `@` en `www` aanpassen. MX en de mailrecords blijven staan.**
+- Het menu staat in onesix: 13 categorieën (Burgers, Chickenburgers, Kipspecialiteiten, Barbecue, Snacks, Broodjes met snacks, Chicken bucket, Combi Deals, Verse patat, Smoothies, Frisdranken, Sauzen, Milkshakes) en ongeveer 110 producten. Openingstijden staan er niet op.
+- De bestelpagina is server-gerenderde HTML (±540 KB). Per product staat er een `<h3>` met de naam, een `<p class="text-muted">€ 3,90</p>` met de prijs en een `<img alt="<naam> image" src="https://img.onesix.co/files/<uuid>.png?width=...">`. Uitverkochte producten tonen "Niet beschikbaar". Er is geen `__NEXT_DATA__` of JSON-LD gevonden.
+
+## Besluiten
+
+| # | Onderwerp | Besluit |
+|---|---|---|
+| 1 | Opzet | Eigen repo, Next.js op Vercel, Sanity Studio op `/studio`. Geen template, niet multi-tenant. Geen Framer. |
+| 2 | CMS | Sanity, in het account van Ismail. De klant wordt uitgenodigd als editor en het project kan later overgedragen worden. |
+| 3 | Bron van het menu | **Onesix.** De site leest het onesix-menu elke 5 minuten uit (ISR/revalidate of een cron). Lukt het uitlezen niet, dan blijft de laatst bekende versie staan en komt er een melding. Geen apart kanaal zoals mail of Slack: de fout staat in de Vercel-logs en Ismail bekijkt die via Claude Code. Sanity houdt de rest bij: teksten, openingstijden, video, actiebanners en welke categorieën op welke tv staan. |
+| 4 | Pagina's | One-pager: video-hero met bestelknop, menu, openingstijden, route met kaart, contact en bellen. Daarnaast `/tv/1` … `/tv/n`. |
+| 5 | Tv's | Liggend. Eén URL per tv, de categorieën per tv kiest hij in Sanity. Per tv een Google TV-stick met Fully Kiosk Browser: autostart, schermbeveiliging uit, elke 5 minuten herladen. Een product dat "niet beschikbaar" is, wordt op de tv doorgestreept. |
+| 6 | Video | Stockvideo, gecomprimeerd tot ±2–4 MB, met een posterbeeld. Bij reduced motion alleen het beeld. |
+| 7 | Bestellen | Alleen een knop naar `https://online.byonesix.com/pommies`. `bestellen.pommies.nl` alleen als onesix dat gratis aanbiedt. |
+| 8 | Hosting | Vercel Pro in het team van Ismail ($20/mnd, gedeeld met andere klanten). Sanity op de gratis tier. |
+| 9 | Prijs | €1.099 eenmalig ("Premium met tv-menu": Starter €699 + tv-menu €400) plus €20/mnd voor hosting en onderhoud. Sticks (±€50/tv) en Fully Kiosk (€8/tv) betaalt de klant. Support daarna €60/uur (yamotion.com). |
+
+## Voorstellen die nog op akkoord wachten
+
+- **Stijl:** de donkere filmtemplate uit `klantenwerving-yamotion/app/demo/[token]/film-site.tsx` in de Pommies-kleuren en met zijn logo (van zijn onesix-pagina, `assets.byonesix.com`). De tv-pagina's in dezelfde stijl, maar rustig: grote prijzen, leesbaar op 3 meter, geen scrollanimaties.
+- **Planning:** live binnen 2 weken na akkoord. Bouwen kost ±3–4 dagen, plus een middag op locatie voor de sticks.
+
+## Open punten (niet van ons)
+
+- [ ] Ismail: aantal tv's bevestigen (waarschijnlijk 4), en per tv een vrije HDMI-poort en stroom (stopcontact of USB).
+- [ ] Klant: DNS-inlog bij ezisp opvragen, of Ismail als gebruiker toevoegen. Ismail logt zelf in; de agent geeft de exacte records.
+- [ ] Ismail of klant: onesix vragen of er een officiële API of menufeed is (die is netter dan de HTML uitlezen) en of `bestellen.pommies.nl` gratis kan.
+- [ ] Klant: openingstijden aanleveren.
+
+## Risico's
+
+- **Onesix-uitlezen breekt** als onesix de HTML verandert. Daarom de laatst bekende versie bewaren, een melding sturen en de parser testen met een opgeslagen voorbeeldpagina.
+- **Mail valt weg** als bij de DNS-wijziging de MX-records mee veranderen. `mail.pommies.nl` heeft een eigen A-record en de SPF blijft geldig, dus alleen `@` en `www` omzetten is veilig.
+- **FTP wijst naar Vercel** na de switch: `ftp.pommies.nl` is een CNAME naar `pommies.nl`. Alleen een probleem als de klant nog FTP gebruikt.
+- **Ingebouwde tv-browsers** (Tizen, webOS) zijn onbetrouwbaar. Daarom de sticks.
+
+## Bouwvolgorde (voorstel)
+
+1. Repo opzetten: Next.js, Tailwind, Sanity Studio op `/studio`, schema's voor instellingen, openingstijden, actiebanners en tv-indeling.
+2. Onesix-parser met een test op een opgeslagen HTML-voorbeeld, plus caching met de laatst bekende versie.
+3. One-pager in de filmtemplate-stijl, met de stockvideo in de hero.
+4. Tv-pagina's `/tv/[n]`, getest op 1920×1080 en op afstand.
+5. Deploy op Vercel, daarna de DNS-records voor `@` en `www`.
+6. Op locatie: sticks plaatsen en Fully Kiosk instellen.
+
+## Status (19-12-2026)
+
+Stap 1 en 2 zijn klaar.
+
+- Sanity-project `iqayho0q` (dataset `production`, public), org "Ismail". Tokens staan in `.env.local`. CORS staat open voor `localhost:3000` en `localhost:3010`.
+- Studio op `/studio` met: Instellingen (singleton: kop, intro, telefoon, adres, bestellink, openingstijden), Actiebanners, Tv's (nummer + categorieën), Menu (alleen lezen).
+- Menu-sync: `lib/onesix/parse.ts` leest de HTML, `lib/onesix/sync.ts` schrijft alleen gewijzigde categorieën naar Sanity (`menuCategorie`, id `onesix-<id>`). Gaat er iets mis, dan wordt er niets geschreven en blijft het laatste menu staan. Cron: `/api/cron/menu` elke 5 min (`vercel.json`), beveiligd met `CRON_SECRET`. Na een wijziging volgt `revalidateTag("menu")`. Fout = `[menu-sync] failed` in de Vercel-logs.
+- Uitverkochte producten hebben in onesix geen prijs. Op de tv tonen we dus naam doorgestreept, zonder prijs.
+- Afwijking van besluit 6: geen stockvideo maar zijn eigen video van onesix (grill en burgers), de eerste 8 seconden zonder hercodering (4,5 MB) met poster, in `public/`. Niet in Sanity, want Sanity raadt video daar af vanwege bandbreedte.
+- Tests: `npm test` (parser, sync, open/gesloten). Lokaal draaien op poort 3010: `npx next dev -p 3010` (3000 is bezet).
+
+Stap 3 is klaar (19-12-2026): one-pager in `app/site.tsx` in de filmstijl. Bevat video-hero met logo, bestelknop en bellen, introzin, actiebanners, menu met snelkoppelingen per categorie (uitverkocht = doorgestreept), openingstijden met "nu open", contact en route. De pagina leest Sanity via `sanity/fetch.ts` (`use cache`, 1 minuut, tag `menu`). Accentkleur is het goud van het logo (`#dfb57a`). De kaart is een statische afbeelding van OpenStreetMap (`public/kaart.webp`), dus geen embed en geen cookiebanner. Het adres Koningshoek 92295 klopt: OSM toont dat nummer.
+
+Stap 4 is klaar (19-12-2026): tv-pagina's `app/tv/[n]/page.tsx`. Ze bevatten geen animaties. `lib/tv.ts` kiest het aantal kolommen en de lettergrootte, zodat alles op één 16:9-scherm past (27–35 px op 1080p). Bovenaan staan logo en "Bestel ook online", onderaan een actiebalk als er een actie voor tv's actief is. Uitverkocht = doorgestreept zonder prijs. Er staan 4 tv-documenten in Sanity met een voorstel voor de indeling: 1 burgers en kip, 2 snacks, 3 deals, patat en sauzen, 4 drinken. Die kan de klant aanpassen. Op 1920×1080 getest: alle 109 producten in beeld, ook met actiebalk.
+
+Fully Kiosk per stick (voor stap 6):
+- Start URL: `https://pommies.nl/tv/<nummer>`
+- Auto-reload: elke 300 s (de pagina heeft ook een eigen `meta refresh` van 300 s)
+- Uitzetten: screensaver, scherm uit en de statusbalk. Aanzetten: "Start on boot" en "Keep screen on".
+- Scherm: liggend. Zoom 100%.
+
+Volgende stap: 5, deploy op Vercel en de DNS.
+
+## Startprompt voor de nieuwe chat
+
+> Lees `~/Projects/Personal/pommies-website/HANDOFF.md`. Stijl en planning zijn akkoord [of: pas aan]. Er zijn 4 tv's. Schrijf het bouwplan en begin met stap 1 en 2.
