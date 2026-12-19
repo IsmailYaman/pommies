@@ -89,6 +89,11 @@ Demo-deploy (19-12-2026): Vercel-project `pommies` in team "Ismail's projects" (
 
 **Let op, vóór go-live:** Hobby staat maar één cron per dag toe, daarom draait de menu-sync nu dagelijks om 06:00 UTC (`vercel.json`). Upgrade het team naar Pro en zet de schedule terug op `*/5 * * * *`. Hobby is ook niet bedoeld voor commercieel gebruik.
 
+Toegevoegd (19-12-2026):
+- Productfoto's bij het menu (van onesix).
+- Sfeerfoto's: in Studio onder Instellingen, tab "Sfeerfoto's" (6 foto's van hun Facebook). De strook schuift mee met scrollen, kan met de hand gescrold worden en een klik opent een lightbox.
+- Werken bij: sectie `#werken-bij` plus een menu-item. Vacatures zijn een eigen documenttype in Studio. Tekst en sollicitatiemail staan onder Instellingen, tab "Werken bij". Zonder mailadres belt de knop het telefoonnummer.
+
 Volgende stap: demo bij de klant, daarna Pro en de DNS.
 
 ## Startprompt voor de nieuwe chat

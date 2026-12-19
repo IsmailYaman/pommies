@@ -8,10 +8,17 @@ const client = createClient({ projectId, dataset, apiVersion, useCdn: true });
 export type Product = { _key: string; naam: string; prijsCenten?: number; uitverkocht: boolean; afbeelding?: string };
 export type Categorie = { _id: string; naam: string; producten: Product[] };
 export type Actie = { _id: string; titel: string; tekst?: string; afbeelding?: string };
+/** A Sanity image (asset ref + crop/hotspot) as @sanity/image-url expects it, plus its alt text and pixel size. */
+export type Foto = {
+  _key: string; alt?: string; asset: { _ref: string };
+  crop?: Record<string, number>; hotspot?: Record<string, number>; breedte: number; hoogte: number;
+};
+export type Vacature = { _id: string; titel: string; soort?: string; tekst?: string };
 export type Settings = {
   kop?: string; intro?: string; telefoon?: string; adres?: string; bestelUrl?: string; openingstijden?: Tijd[];
+  sfeerfotos?: Foto[]; werkenBij?: string; sollicitatieMail?: string;
 };
-export type Site = { settings: Settings | null; acties: Actie[]; menu: Categorie[] };
+export type Site = { settings: Settings | null; acties: Actie[]; menu: Categorie[]; vacatures: Vacature[] };
 
 const actief = (waar: "website" | "tv") =>
   `*[_type == "actie" && "${waar}" in toonOp && (!defined(tot) || dateTime(tot + "T23:59:59Z") >= now())]
@@ -23,9 +30,16 @@ export async function getSite(): Promise<Site> {
   cacheLife("minutes");
   cacheTag("menu");
   return client.fetch(`{
-    "settings": *[_id == "settings"][0] { kop, intro, telefoon, adres, bestelUrl, openingstijden[] { dag, gesloten, open, dicht } },
+    "settings": *[_id == "settings"][0] {
+      kop, intro, telefoon, adres, bestelUrl, openingstijden[] { dag, gesloten, open, dicht }, werkenBij, sollicitatieMail,
+      "sfeerfotos": sfeerfotos[defined(asset)] {
+        _key, alt, asset, crop, hotspot,
+        "breedte": asset->metadata.dimensions.width, "hoogte": asset->metadata.dimensions.height
+      }
+    },
     "acties": ${actief("website")},
-    "menu": *[_type == "menuCategorie" && inOnesix] | order(volgorde asc) { _id, naam, producten }
+    "menu": *[_type == "menuCategorie" && inOnesix] | order(volgorde asc) { _id, naam, producten },
+    "vacatures": *[_type == "vacature" && !(_id in path("drafts.**"))] | order(_createdAt asc) { _id, titel, soort, tekst }
   }`);
 }
 

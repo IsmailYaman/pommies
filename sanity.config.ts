@@ -37,6 +37,7 @@ export default defineConfig({
               .child(S.document().schemaType("settings").documentId("settings").title("Instellingen")),
             S.divider(),
             S.documentTypeListItem("actie").title("Actiebanners"),
+            S.documentTypeListItem("vacature").title("Vacatures"),
             S.documentTypeListItem("tv").title("Tv's"),
             S.divider(),
             S.documentTypeListItem("menuCategorie").title("Menu (uit onesix, alleen lezen)"),

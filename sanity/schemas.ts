@@ -1,5 +1,6 @@
 import { defineArrayMember, defineField, defineType } from "sanity";
 import { BellIcon } from "@sanity/icons/Bell";
+import { CaseIcon } from "@sanity/icons/Case";
 import { CogIcon } from "@sanity/icons/Cog";
 import { DesktopIcon } from "@sanity/icons/Desktop";
 import { MenuIcon } from "@sanity/icons/Menu";
@@ -13,14 +14,21 @@ export const settings = defineType({
   title: "Instellingen",
   type: "document",
   icon: CogIcon,
+  groups: [
+    { name: "algemeen", title: "Algemeen", default: true },
+    { name: "tijden", title: "Openingstijden" },
+    { name: "fotos", title: "Sfeerfoto's" },
+    { name: "werken", title: "Werken bij" },
+  ],
   fields: [
-    defineField({ name: "kop", title: "Kop in de video", type: "string", validation: (r) => r.required().max(60) }),
-    defineField({ name: "intro", title: "Introtekst", type: "text", rows: 3 }),
-    defineField({ name: "telefoon", title: "Telefoon", type: "string", initialValue: "+31105916760" }),
-    defineField({ name: "adres", title: "Adres", type: "text", rows: 2, initialValue: "Koningshoek 92295\n3144 BA Maassluis" }),
+    defineField({ name: "kop", title: "Kop in de video", type: "string", group: "algemeen", validation: (r) => r.required().max(60) }),
+    defineField({ name: "intro", title: "Introtekst", type: "text", group: "algemeen", rows: 3 }),
+    defineField({ name: "telefoon", title: "Telefoon", type: "string", group: "algemeen", initialValue: "+31105916760" }),
+    defineField({ name: "adres", title: "Adres", type: "text", group: "algemeen", rows: 2, initialValue: "Koningshoek 92295\n3144 BA Maassluis" }),
     defineField({
       name: "bestelUrl",
       title: "Link naar bestellen",
+      group: "algemeen",
       type: "url",
       initialValue: "https://online.byonesix.com/pommies",
       validation: (r) => r.required(),
@@ -28,6 +36,7 @@ export const settings = defineType({
     defineField({
       name: "openingstijden",
       title: "Openingstijden",
+      group: "tijden",
       type: "array",
       validation: (r) => r.max(7),
       of: [
@@ -61,6 +70,39 @@ export const settings = defineType({
           },
         }),
       ],
+    }),
+    defineField({
+      name: "sfeerfotos",
+      title: "Sfeerfoto's",
+      group: "fotos",
+      description: "Staande foto's (4:5) werken het best. Sleep om de volgorde te wijzigen.",
+      type: "array",
+      options: { layout: "grid" },
+      validation: (r) => r.max(12),
+      of: [
+        defineArrayMember({
+          type: "image",
+          options: { hotspot: true },
+          fields: [
+            defineField({ name: "alt", title: "Wat staat erop?", type: "string", description: "Voor slechtzienden en Google", validation: (r) => r.required() }),
+          ],
+        }),
+      ],
+    }),
+    defineField({
+      name: "werkenBij",
+      title: "Tekst bij Werken bij",
+      group: "werken",
+      type: "text",
+      rows: 3,
+      initialValue: "Kom ons team versterken. Geen ervaring nodig, wel zin om hard te werken en lol te hebben.",
+    }),
+    defineField({
+      name: "sollicitatieMail",
+      title: "Mailadres voor sollicitaties",
+      group: "werken",
+      type: "email",
+      description: "Leeg = de knop belt het telefoonnummer.",
     }),
   ],
 });
@@ -161,4 +203,17 @@ export const menuCategorie = defineType({
   preview: { select: { title: "naam", inOnesix: "inOnesix" }, prepare: ({ title, inOnesix }) => ({ title, subtitle: inOnesix ? "" : "Niet meer in onesix" }) },
 });
 
-export const schemaTypes = [settings, actie, tv, menuCategorie];
+export const vacature = defineType({
+  name: "vacature",
+  title: "Vacature",
+  type: "document",
+  icon: CaseIcon,
+  fields: [
+    defineField({ name: "titel", type: "string", description: "Bijv. 'Medewerker keuken'", validation: (r) => r.required().max(60) }),
+    defineField({ name: "soort", type: "string", description: "Bijv. 'Bijbaan · 10–20 uur per week'" }),
+    defineField({ name: "tekst", title: "Omschrijving", type: "text", rows: 5 }),
+  ],
+  preview: { select: { title: "titel", subtitle: "soort" } },
+});
+
+export const schemaTypes = [settings, actie, vacature, tv, menuCategorie];

@@ -3,12 +3,14 @@
 // One-pager in the dark "film" style (from klantenwerving-yamotion's film-site.tsx): everything follows the scroll
 // position; only the logo intro and the marquee move by themselves. With "reduce motion" the video is a still image.
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { MotionConfig, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react";
-import { ReactLenis } from "lenis/react";
+import { MotionConfig, motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react";
+import { ReactLenis, useLenis } from "lenis/react";
+import { createImageUrlBuilder, type SanityImageSource } from "@sanity/image-url";
 import "lenis/dist/lenis.css";
 import { openNu, WEEK, type Tijd } from "@/lib/open";
 import { euro } from "@/lib/euro";
-import type { Site as SiteData } from "@/sanity/fetch";
+import type { Foto, Site as SiteData, Vacature } from "@/sanity/fetch";
+import { dataset, projectId } from "@/sanity/env";
 
 const EASE = [0.2, 0.7, 0.2, 1] as const;
 const LAT = 51.92857;
@@ -40,15 +42,18 @@ export function Site({ data }: { data: SiteData }) {
         <main id="top">
           <Hero kop={info.kop} telefoon={info.telefoon} bestelUrl={info.bestelUrl} tijden={info.tijden} reduce={reduce} />
           <Statement tekst={info.intro} />
-          <Sfeer reduce={reduce} />
+          <Sfeer fotos={s.sfeerfotos ?? []} reduce={reduce} />
           <div className="mx-auto max-w-[1440px] px-5 sm:px-8"><Band reduce={reduce} /></div>
           {data.acties.length > 0 && <Acties acties={data.acties} />}
           <Kaart menu={data.menu} bestelUrl={info.bestelUrl} reduce={reduce} />
+          <WerkenBij tekst={s.werkenBij ?? "Kom ons team versterken. Geen ervaring nodig, wel zin om hard te werken en lol te hebben."}
+            vacatures={data.vacatures} mail={s.sollicitatieMail} telefoon={info.telefoon} />
           <Info {...info} />
         </main>
         <footer className="px-5 py-12 text-center text-sm text-[var(--soft)]">
           <Logo className="mx-auto h-10" />
           <p className="mt-4">Snackbar Pommies · Koningshoek, Maassluis · KvK 34100647</p>
+          <a href="#werken-bij" className="mt-3 inline-flex min-h-11 items-center underline-offset-4 hover:underline">Werken bij Pommies</a>
         </footer>
       </div>
     </MotionConfig>
@@ -115,6 +120,7 @@ function Nav({ bestelUrl }: { bestelUrl: string }) {
           <a href="#menu" className="hover:text-[var(--accent)]">Menu</a>
           <a href="#tijden" className="hover:text-[var(--accent)]">Tijden</a>
           <a href="#contact" className="hover:text-[var(--accent)]">Route</a>
+          <a href="#werken-bij" className="hover:text-[var(--accent)]">Werken bij</a>
         </nav>
         <Bestel url={bestelUrl} className="ml-auto h-10 shrink-0 border-[1.5px] border-[var(--accent)] px-4 text-[11px] text-[var(--accent)] md:ml-0 md:px-5 md:text-[12px]" />
       </div>
@@ -189,41 +195,122 @@ function Woord({ p, van, tot, children }: { p: MotionValue<number>; van: number;
   return <><motion.span style={{ opacity }}>{children}</motion.span>{" "}</>;
 }
 
-// Photos from Pommies' own Facebook page (19-12-2026), 4:5, in public/sfeer/.
-const SFEER = [
-  "Burger op de grill tussen de vlammen",
-  "Doorgesneden burger met friet",
-  "Tafel vol burgers, kip en broodjes",
-  "Spareribs worden aangesneden, met friet en sauzen",
-  "Broodje in de hand, blikje cola ernaast",
-  "Mandje friet met kipstukken",
-];
+const fotoUrl = createImageUrlBuilder({ projectId, dataset });
+const bron = (f: Foto) => f as unknown as SanityImageSource; // crop/hotspot come straight from Sanity
 
-/** A strip of photos that drifts sideways while you scroll past; with reduced motion it is a normal swipeable row. */
-function Sfeer({ reduce }: { reduce: boolean }) {
+/**
+ * Sfeerfoto's from Studio. A real horizontal scroller (swipe, trackpad, arrow buttons) that also drifts sideways
+ * while you scroll the page, so it moves on its own and can still be scrolled by hand. Click opens the lightbox.
+ */
+function Sfeer({ fotos, reduce }: { fotos: Foto[]; reduce: boolean }) {
   const ref = useRef<HTMLElement>(null);
   const lijst = useRef<HTMLUListElement>(null);
-  const afstand = useMotionValue(0); // how far the strip must move so the last photo ends at the right edge
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
-  const x = useTransform([scrollYProgress, afstand], ([p, a]: number[]) => -Math.min(1, Math.max(0, (p - 0.15) / 0.7)) * a);
-  useEffect(() => {
-    const meet = () => afstand.set(Math.max(0, (lijst.current?.scrollWidth ?? 0) - window.innerWidth));
-    meet();
-    window.addEventListener("resize", meet);
-    return () => window.removeEventListener("resize", meet);
-  }, [afstand]);
+  const [open, setOpen] = useState<number | null>(null);
+  const { scrollY } = useScroll();
+  const vorige = useRef(0);
+  useMotionValueEvent(scrollY, "change", (y) => {
+    const delta = y - vorige.current;
+    vorige.current = y;
+    const el = lijst.current, sectie = ref.current;
+    if (reduce || !el || !sectie) return;
+    const r = sectie.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > window.innerHeight || Math.abs(delta) > window.innerHeight / 2) return; // skip anchor jumps
+    // One pass of the section through the viewport sweeps the whole strip; manual scrolling just shifts the start point.
+    el.scrollLeft += (delta * (el.scrollWidth - el.clientWidth)) / (r.height + window.innerHeight);
+  });
+  const schuif = (richting: 1 | -1) => {
+    const el = lijst.current;
+    el?.scrollBy({ left: richting * (el.firstElementChild?.clientWidth ?? 300), behavior: reduce ? "auto" : "smooth" });
+  };
+  if (!fotos.length) return null;
   return (
-    <section ref={ref} aria-label="Sfeerbeelden" className="overflow-hidden py-[4svh]">
-      <motion.ul ref={lijst} style={reduce ? undefined : { x }}
-        className={`flex gap-4 px-5 sm:gap-6 sm:px-8 ${reduce ? "snap-x overflow-x-auto" : "w-max"}`}>
-        {SFEER.map((alt, i) => (
-          <li key={alt} className="w-[68vw] shrink-0 snap-start sm:w-[38vw] lg:w-[26vw]">
-            {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized WebP in public/ */}
-            <img src={`/sfeer/${i + 1}.webp`} alt={alt} width={900} height={1125} loading="lazy" decoding="async"
-              className="aspect-[4/5] w-full rounded-3xl object-cover" />
+    <section ref={ref} aria-label="Sfeerfoto's" className="py-[4svh]">
+      <ul ref={lijst} className={`flex gap-4 overflow-x-auto px-5 [scrollbar-width:none] sm:gap-6 sm:px-8 ${reduce ? "snap-x snap-mandatory" : ""}`}>
+        {fotos.map((f, i) => (
+          <li key={f._key} className="w-[68vw] shrink-0 snap-start sm:w-[38vw] lg:w-[26vw]">
+            <button type="button" onClick={() => setOpen(i)} aria-label={`Foto vergroten: ${f.alt ?? "sfeerfoto"}`}
+              className="block w-full cursor-zoom-in overflow-hidden rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]">
+              {/* eslint-disable-next-line @next/next/no-img-element -- Sanity CDN crops and resizes */}
+              <img src={fotoUrl.image(bron(f)).width(900).height(1125).fit("crop").auto("format").url()}
+                srcSet={[600, 900].map((w) => `${fotoUrl.image(bron(f)).width(w).height(w * 1.25).fit("crop").auto("format").url()} ${w}w`).join(", ")}
+                sizes="(min-width: 1024px) 26vw, (min-width: 640px) 38vw, 68vw"
+                alt={f.alt ?? ""} width={900} height={1125} loading="lazy" decoding="async"
+                className="aspect-[4/5] w-full object-cover transition-transform duration-700 hover:scale-[1.03]" />
+            </button>
           </li>
         ))}
-      </motion.ul>
+      </ul>
+      <div className="mx-auto mt-5 flex max-w-[1440px] justify-end gap-3 px-5 sm:px-8">
+        {([-1, 1] as const).map((r) => (
+          <button key={r} type="button" onClick={() => schuif(r)} aria-label={r < 0 ? "Vorige foto's" : "Volgende foto's"}
+            className="grid size-11 place-items-center rounded-full border border-[var(--line)] hover:border-[var(--accent)] hover:text-[var(--accent)]">
+            <span className={r < 0 ? "rotate-180" : ""}><Pijl /></span>
+          </button>
+        ))}
+      </div>
+      {open !== null && <Lightbox fotos={fotos} start={open} sluit={() => setOpen(null)} />}
+    </section>
+  );
+}
+
+/** Full-size photo in a native modal <dialog>: Esc or a click outside closes it, arrow keys browse. */
+function Lightbox({ fotos, start, sluit }: { fotos: Foto[]; start: number; sluit: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [i, setI] = useState(start);
+  const lenis = useLenis();
+  const ga = (stap: number) => setI((n) => (n + stap + fotos.length) % fotos.length);
+  useEffect(() => {
+    ref.current?.showModal();
+    lenis?.stop(); // keep the page still behind the dialog
+    return () => lenis?.start();
+  }, [lenis]);
+  const f = fotos[i];
+  return (
+    <dialog ref={ref} onClose={sluit} aria-label="Foto" data-lenis-prevent
+      onClick={(e) => e.target === e.currentTarget && ref.current?.close()}
+      onKeyDown={(e) => { if (e.key === "ArrowRight") ga(1); if (e.key === "ArrowLeft") ga(-1); }}
+      className="m-0 h-dvh max-h-none w-screen max-w-none bg-black/90 p-0 text-[var(--ink)] backdrop:bg-black/80">
+      <div className="pointer-events-none flex h-full items-center justify-center p-4 sm:p-12">
+        {/* eslint-disable-next-line @next/next/no-img-element -- Sanity CDN resizes */}
+        <img src={fotoUrl.image(bron(f)).width(1800).fit("max").auto("format").url()} alt={f.alt ?? ""}
+          className="pointer-events-auto max-h-full max-w-full rounded-2xl object-contain" />
+      </div>
+      <button type="button" onClick={() => ref.current?.close()} aria-label="Sluiten" autoFocus
+        className="absolute right-4 top-4 grid size-12 place-items-center rounded-full bg-black/60 text-2xl leading-none hover:text-[var(--accent)]">×</button>
+      {fotos.length > 1 && ([-1, 1] as const).map((r) => (
+        <button key={r} type="button" onClick={() => ga(r)} aria-label={r < 0 ? "Vorige foto" : "Volgende foto"}
+          className={`absolute top-1/2 grid size-12 -translate-y-1/2 place-items-center rounded-full bg-black/60 hover:text-[var(--accent)] ${r < 0 ? "left-4" : "right-4"}`}>
+          <span className={r < 0 ? "rotate-180" : ""}><Pijl /></span>
+        </button>
+      ))}
+      <p className="absolute bottom-4 left-1/2 -translate-x-1/2 text-sm tabular-nums text-[var(--soft)]">{i + 1} / {fotos.length}</p>
+    </dialog>
+  );
+}
+
+function WerkenBij({ tekst, vacatures, mail, telefoon }: { tekst: string; vacatures: Vacature[]; mail?: string; telefoon: string }) {
+  const link = (titel?: string) =>
+    mail ? `mailto:${mail}?subject=${encodeURIComponent(titel ? `Sollicitatie: ${titel}` : "Open sollicitatie")}` : tel(telefoon);
+  return (
+    <section id="werken-bij" aria-labelledby="werken-titel" className="mx-auto max-w-[1200px] scroll-mt-20 px-5 pb-[12svh] sm:px-8">
+      <div className="border-t border-[var(--line)] pt-[10svh]">
+        <h2 id="werken-titel" className="font-[family-name:var(--font-kop)] text-[clamp(2.6rem,6vw,5.5rem)] uppercase leading-[.95]">Werken bij Pommies</h2>
+        <p className="mt-5 max-w-xl text-lg text-[var(--soft)]">{tekst}</p>
+        {vacatures.length > 0 && <div className="mt-10 grid gap-6 md:grid-cols-2">
+          {vacatures.map((v) => (
+            <article key={v._id} className="flex flex-col rounded-3xl border border-[var(--line)] p-6">
+              {v.soort && <p className="text-[12px] font-semibold uppercase tracking-[.18em] text-[var(--accent)]">{v.soort}</p>}
+              <h3 className="mt-2 font-[family-name:var(--font-kop)] text-3xl uppercase leading-none">{v.titel}</h3>
+              {v.tekst && <p className="mt-3 whitespace-pre-line text-[var(--soft)]">{v.tekst}</p>}
+              <a href={link(v.titel)} className={`${KNOP} mt-6 self-start bg-[var(--accent)] text-black`}>Solliciteer <Pijl /></a>
+            </article>
+          ))}
+        </div>}
+        {!vacatures.length && <p className="mt-8 text-lg">Er staan nu geen vacatures open. Een open sollicitatie is altijd welkom.</p>}
+        <a href={link()} className={`${KNOP} mt-8 border-[1.5px] border-[var(--accent)] text-[var(--accent)]`}>
+          {mail ? "Stuur een open sollicitatie" : `Bel ons: ${telefoon}`} <Pijl />
+        </a>
+      </div>
     </section>
   );
 }
