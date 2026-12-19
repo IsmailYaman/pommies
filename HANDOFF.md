@@ -46,7 +46,7 @@ Het is een betalende klant (one-off), geen lead uit de klantenwerving-app.
 - [ ] Ismail: aantal tv's bevestigen (waarschijnlijk 4), en per tv een vrije HDMI-poort en stroom (stopcontact of USB).
 - [ ] Klant: DNS-inlog bij ezisp opvragen, of Ismail als gebruiker toevoegen. Ismail logt zelf in; de agent geeft de exacte records.
 - [ ] Ismail of klant: onesix vragen of er een officiële API of menufeed is (die is netter dan de HTML uitlezen) en of `bestellen.pommies.nl` gratis kan.
-- [ ] Klant: openingstijden aanleveren.
+- [x] Openingstijden staan in Sanity (19-12-2026, van Google). Aanpassen in Studio onder "Instellingen en openingstijden".
 
 ## Risico's
 
