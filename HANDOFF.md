@@ -85,7 +85,7 @@ Fully Kiosk per stick (voor stap 6):
 - Uitzetten: screensaver, scherm uit en de statusbalk. Aanzetten: "Start on boot" en "Keep screen on".
 - Scherm: liggend. Zoom 100%.
 
-Demo-deploy (19-12-2026): Vercel-project `pommies` in team "Ismail's projects" (Hobby), gekoppeld aan https://github.com/IsmailYaman/pommies. Elke push naar `main` deployt. Env vars staan op Vercel (production en preview).
+Demo-deploy (19-12-2026): Vercel-project `pommies` in team "Ismail's projects" (Hobby), gekoppeld aan https://github.com/IsmailYaman/pommies. Demo: https://pommies.vercel.app (Studio-CORS staat open). Elke push naar `main` deployt. Env vars staan op Vercel (production en preview).
 
 **Let op, vóór go-live:** Hobby staat maar één cron per dag toe, daarom draait de menu-sync nu dagelijks om 06:00 UTC (`vercel.json`). Upgrade het team naar Pro en zet de schedule terug op `*/5 * * * *`. Hobby is ook niet bedoeld voor commercieel gebruik.
 
