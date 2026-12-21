@@ -43,7 +43,7 @@ export function Site({ data }: { data: SiteData }) {
         className="min-h-screen bg-[var(--bg)] pb-[calc(4rem+env(safe-area-inset-bottom))] font-[family-name:var(--font-sans)] text-[var(--ink)] antialiased md:pb-0">
         <Nav bestelUrl={info.bestelUrl} />
         <main id="top">
-          <Hero kop={info.kop} telefoon={info.telefoon} bestelUrl={info.bestelUrl} tijden={info.tijden} fotos={(s.sfeerfotos ?? []).slice(0, 2)} reduce={reduce} />
+          <Hero kop={info.kop} telefoon={info.telefoon} bestelUrl={info.bestelUrl} tijden={info.tijden} fotos={s.heroFotos ?? []} reduce={reduce} />
           <Snel telefoon={info.telefoon} tijden={info.tijden} />
           <Statement tekst={info.intro} />
           <div className="mx-auto max-w-[1440px] px-5 sm:px-8"><Band reduce={reduce} /></div>

@@ -16,9 +16,11 @@ export type Foto = {
 export type Vacature = { _id: string; titel: string; soort?: string; tekst?: string };
 export type Settings = {
   kop?: string; intro?: string; telefoon?: string; adres?: string; bestelUrl?: string; openingstijden?: Tijd[];
-  sfeerfotos?: Foto[]; werkenBij?: string; sollicitatieMail?: string;
+  heroFotos?: Foto[]; sfeerfotos?: Foto[]; werkenBij?: string; sollicitatieMail?: string;
 };
 export type Site = { settings: Settings | null; acties: Actie[]; menu: Categorie[]; vacatures: Vacature[] };
+
+const FOTO = `_key, alt, asset, crop, hotspot, "breedte": asset->metadata.dimensions.width, "hoogte": asset->metadata.dimensions.height`;
 
 const actief = (waar: "website" | "tv") =>
   `*[_type == "actie" && "${waar}" in toonOp && (!defined(tot) || dateTime(tot + "T23:59:59Z") >= now())]
@@ -32,10 +34,8 @@ export async function getSite(): Promise<Site> {
   return client.fetch(`{
     "settings": *[_id == "settings"][0] {
       kop, intro, telefoon, adres, bestelUrl, openingstijden[] { dag, gesloten, open, dicht }, werkenBij, sollicitatieMail,
-      "sfeerfotos": sfeerfotos[defined(asset)] {
-        _key, alt, asset, crop, hotspot,
-        "breedte": asset->metadata.dimensions.width, "hoogte": asset->metadata.dimensions.height
-      }
+      "heroFotos": heroFotos[defined(asset)] { ${FOTO} },
+      "sfeerfotos": sfeerfotos[defined(asset)] { ${FOTO} }
     },
     "acties": ${actief("website")},
     "menu": *[_type == "menuCategorie" && inOnesix] | order(volgorde asc) { _id, naam, producten },

@@ -99,6 +99,7 @@ UI-audit (21-12-2026, branch `ui-audit`):
 - Onder de hero staat een strook met open/gesloten en een link naar de openingstijden. Sfeerfoto's staan nu na het menu, en de tijden en route vóór Werken bij.
 - Menu: op mobiel blijft een rij categorieën bovenaan staan terwijl je scrolt. Producten staan direct in beeld, zonder animatie per item.
 - JSON-LD `Restaurant` (`lib/jsonld.ts`) met de tijden uit Sanity, zodat Google ze toont.
+- Hero op desktop: twee foto's vliegen links en rechts naast de video in. Ze staan in Studio onder Instellingen, tab "Sfeerfoto's", veld "Foto's in de openingsvideo" (max. 2). Op de telefoon zie je ze niet.
 - Nog open: een mobiele versie van de hero-video (±1,5 MB). Daarvoor is ffmpeg nodig.
 
 Volgende stap: demo bij de klant, daarna Pro en de DNS.

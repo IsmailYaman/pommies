@@ -72,6 +72,24 @@ export const settings = defineType({
       ],
     }),
     defineField({
+      name: "heroFotos",
+      title: "Foto's in de openingsvideo",
+      group: "fotos",
+      description: "Twee foto's die op de computer links en rechts naast de video invliegen. Staand (3:4). Op de telefoon zie je ze niet.",
+      type: "array",
+      options: { layout: "grid" },
+      validation: (r) => r.max(2),
+      of: [
+        defineArrayMember({
+          type: "image",
+          options: { hotspot: true },
+          fields: [
+            defineField({ name: "alt", title: "Wat staat erop?", type: "string", description: "Voor slechtzienden en Google", validation: (r) => r.required() }),
+          ],
+        }),
+      ],
+    }),
+    defineField({
       name: "sfeerfotos",
       title: "Sfeerfoto's",
       group: "fotos",
