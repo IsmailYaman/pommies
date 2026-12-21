@@ -2,7 +2,7 @@
 
 // One-pager in the dark "film" style (from klantenwerving-yamotion's film-site.tsx): everything follows the scroll
 // position; only the logo intro and the marquee move by themselves. With "reduce motion" the video is a still image.
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { MotionConfig, easeInOut, easeOut, motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from "motion/react";
 import { ReactLenis, useLenis } from "lenis/react";
 import { createImageUrlBuilder, type SanityImageSource } from "@sanity/image-url";
@@ -25,15 +25,23 @@ const ROUTE = `https://www.google.com/maps/dir/?api=1&destination=${LAT},${LON}`
 const zigzag = (x: number) => `M${x} 30l10-16 10 16 10-16 10 16`;
 const tel = (t: string) => `tel:${t.replace(/[^\d+]/g, "")}`;
 
+const WERKEN = "Kom ons team versterken. Geen ervaring nodig, wel zin om hard te werken en lol te hebben.";
+
+/** Values every page needs, with fallbacks for an empty Studio. */
+function basis(data: SiteData) {
+  const s = data.settings ?? {};
+  return { s, telefoon: s.telefoon ?? "010 591 6760", bestelUrl: s.bestelUrl ?? "https://online.byonesix.com/pommies" };
+}
+
 export function Site({ data }: { data: SiteData }) {
   const reduce = useReducedMotion() ?? false;
-  const s = data.settings ?? {};
+  const { s, telefoon, bestelUrl } = basis(data);
   const info = {
     kop: s.kop ?? "Verse friet, echte burgers",
     intro: s.intro ?? "Verse patat, burgers van de grill, kip en scherpe combi deals. In Koningshoek, Maassluis.",
-    telefoon: s.telefoon ?? "010 591 6760",
+    telefoon,
     adres: s.adres ?? "Koningshoek 92295\n3144 BA Maassluis",
-    bestelUrl: s.bestelUrl ?? "https://online.byonesix.com/pommies",
+    bestelUrl,
     tijden: s.openingstijden ?? [],
     dicht: s.gesloten ?? [],
   };
@@ -42,47 +50,108 @@ export function Site({ data }: { data: SiteData }) {
   const plek = (id: string) => (eerst.includes(id) ? eerst.indexOf(id) : eerst.length);
   const menu = [...data.menu].sort((a, b) => plek(a._id) - plek(b._id));
   const uitleg = Object.fromEntries((s.menuUitleg ?? []).map((u) => [u.id, u.tekst]));
-  const mededeling = data.acties.find((a) => a.soort === "mededeling"); // newest one; one bar is enough
   const blokken = data.acties.filter((a) => a.soort !== "mededeling");
+  return (
+    <Schil data={data} thuis skip={["#menu", "Naar het menu"]}>
+      <main id="top">
+        <Hero kop={info.kop} telefoon={info.telefoon} bestelUrl={info.bestelUrl} tijden={info.tijden} dicht={info.dicht} fotos={s.heroFotos ?? []} reduce={reduce}
+          video={s.heroVideo ?? "/hero.mp4"} poster={s.heroPoster} />
+        <Snel />
+        <Statement tekst={info.intro} />
+        <div className="mx-auto max-w-[1440px] px-5 sm:px-8"><Band reduce={reduce} /></div>
+        {blokken.length > 0 && <Acties acties={blokken} />}
+        <Kaart menu={menu} uitleg={uitleg} bestelUrl={info.bestelUrl} reduce={reduce} />
+        <Sfeer fotos={s.sfeerfotos ?? []} reduce={reduce} />
+        <Info {...info} routeTip={s.routeTip} goedOmTeWeten={s.goedOmTeWeten ?? []} />
+        <WerkenBij tekst={s.werkenBij ?? WERKEN} vacatures={data.vacatures} />
+      </main>
+    </Schil>
+  );
+}
+
+/** The frame every page shares: colours, smooth scroll, header, closing order block, footer and the phone bar. */
+function Schil({ data, thuis = false, skip, children }: { data: SiteData; thuis?: boolean; skip: [string, string]; children: ReactNode }) {
+  const reduce = useReducedMotion() ?? false;
+  const { telefoon, bestelUrl } = basis(data);
+  const mededeling = data.acties.find((a) => a.soort === "mededeling"); // newest one; one bar is enough
+  const p = thuis ? "" : "/"; // on other pages, section links go back to the one-pager
   return (
     <MotionConfig reducedMotion="user">
       {!reduce && <ReactLenis root options={{ lerp: 0.09, anchors: true }} />}
       <div style={{ "--bg": "#0f0d08", "--ink": "#f6eedc", "--soft": "rgba(246,238,220,.72)", "--line": "rgba(246,238,220,.16)", "--accent": "#dfb57a" } as CSSProperties}
         className="min-h-screen bg-[var(--bg)] pb-[calc(4rem+env(safe-area-inset-bottom))] font-[family-name:var(--font-sans)] text-[var(--ink)] antialiased md:pb-0">
         {/* Skip link: parked above the screen, slides in on keyboard focus (same size in every state). */}
-        <a href="#menu" className="fixed left-4 top-4 z-50 -translate-y-24 rounded-full bg-[var(--accent)] px-5 py-3 text-sm font-semibold text-black transition-transform focus:translate-y-0">Naar het menu</a>
-        <Nav bestelUrl={info.bestelUrl} mededeling={mededeling} />
-        <main id="top">
-          <Hero kop={info.kop} telefoon={info.telefoon} bestelUrl={info.bestelUrl} tijden={info.tijden} dicht={info.dicht} fotos={s.heroFotos ?? []} reduce={reduce}
-            video={s.heroVideo ?? "/hero.mp4"} poster={s.heroPoster} />
-          <Snel />
-          <Statement tekst={info.intro} />
-          <div className="mx-auto max-w-[1440px] px-5 sm:px-8"><Band reduce={reduce} /></div>
-          {blokken.length > 0 && <Acties acties={blokken} />}
-          <Kaart menu={menu} uitleg={uitleg} bestelUrl={info.bestelUrl} reduce={reduce} />
-          <Sfeer fotos={s.sfeerfotos ?? []} reduce={reduce} />
-          <Info {...info} routeTip={s.routeTip} goedOmTeWeten={s.goedOmTeWeten ?? []} />
-          <WerkenBij tekst={s.werkenBij ?? "Kom ons team versterken. Geen ervaring nodig, wel zin om hard te werken en lol te hebben."}
-            vacatures={data.vacatures} mail={s.sollicitatieMail} telefoon={info.telefoon} />
-        </main>
+        <a href={skip[0]} className="fixed left-4 top-4 z-50 -translate-y-24 rounded-full bg-[var(--accent)] px-5 py-3 text-sm font-semibold text-black transition-transform focus:translate-y-0">{skip[1]}</a>
+        <Nav bestelUrl={bestelUrl} mededeling={mededeling} p={p} vacatures={data.vacatures.length} />
+        {children}
         <footer className="px-5 py-12 text-center text-sm text-[var(--soft)]">
           {/* End on ordering, not on hiring. */}
           <div className="mb-14 flex flex-col items-center gap-5 text-[var(--ink)]">
             <p className="font-[family-name:var(--font-kop)] text-[clamp(2rem,5vw,3.5rem)] uppercase leading-none">Trek gekregen?</p>
-            <Bestel url={info.bestelUrl} className="bg-[var(--accent)] text-black" />
+            <Bestel url={bestelUrl} className="bg-[var(--accent)] text-black" />
           </div>
           <Logo className="mx-auto h-10" />
           <p className="mt-4 text-pretty">Snackbar Pommies · Koningshoek, Maassluis · KvK 34100647</p>
           <nav aria-label="Footer" className="mt-3 flex flex-wrap justify-center gap-x-6">
-            {[[tel(info.telefoon), `Bel ${info.telefoon}`], ["#tijden", "Openingstijden"], [FACEBOOK, "Facebook"], ["#werken-bij", "Werken bij Pommies"]].map(([href, label]) => (
+            {[[tel(telefoon), `Bel ${telefoon}`], [`${p}#tijden`, "Openingstijden"], [FACEBOOK, "Facebook"], ["/werken-bij", "Werken bij Pommies"]].map(([href, label]) => (
               <a key={href} href={href} {...(href.startsWith("http") && { target: "_blank", rel: "noopener noreferrer" })}
                 className="inline-flex min-h-11 items-center underline-offset-4 hover:text-[var(--ink)] hover:underline">{label}</a>
             ))}
           </nav>
         </footer>
-        <Actiebalk telefoon={info.telefoon} bestelUrl={info.bestelUrl} />
+        <Actiebalk telefoon={telefoon} bestelUrl={bestelUrl} p={p} />
       </div>
     </MotionConfig>
+  );
+}
+
+/** /werken-bij: every open vacancy in full, then one clear way to apply. */
+export function WerkenBijPagina({ data }: { data: SiteData }) {
+  const { s, telefoon } = basis(data);
+  const mail = s.sollicitatieMail;
+  const n = data.vacatures.length;
+  const mailNaar = (titel?: string) => `mailto:${mail}?subject=${encodeURIComponent(titel ? `Sollicitatie: ${titel}` : "Open sollicitatie")}`;
+  const kop = "font-[family-name:var(--font-kop)] uppercase";
+  return (
+    <Schil data={data} skip={["#vacatures", "Naar de vacatures"]}>
+      <main id="top" className="mx-auto max-w-[1200px] px-5 pb-[10svh] pt-32 sm:px-8 md:pt-44">
+        <h1 className={`${kop} text-[clamp(3rem,9vw,7.5rem)] leading-[.9]`}>Werken bij Pommies</h1>
+        <p className="mt-6 max-w-xl text-pretty text-lg text-[var(--soft)] sm:text-xl">{s.werkenBij ?? WERKEN}</p>
+
+        <section id="vacatures" aria-labelledby="vacatures-titel" className="mt-[9svh] scroll-mt-24">
+          <h2 id="vacatures-titel" className="text-[12px] font-semibold uppercase tracking-[.18em] text-[var(--accent)]">
+            {n ? `${n} open ${n === 1 ? "vacature" : "vacatures"}` : "Vacatures"}
+          </h2>
+          <div className="mt-5 border-b border-[var(--line)]">
+            {n ? data.vacatures.map((v) => (
+              <article key={v._id} id={v._id} className="grid scroll-mt-28 gap-5 border-t border-[var(--line)] py-10 md:grid-cols-[1fr_1.3fr] md:gap-16 md:py-14">
+                <div>
+                  <h3 className={`${kop} text-[clamp(2.2rem,4.5vw,3.5rem)] leading-[.95]`}>{v.titel}</h3>
+                  {v.soort && <p className="mt-3 text-pretty text-[var(--soft)]">{v.soort}</p>}
+                  {mail && <a href={mailNaar(v.titel)} className={`${KNOP} mt-6 border-[1.5px] border-[var(--accent)] text-[var(--accent)]`}>Solliciteer <Pijl /></a>}
+                </div>
+                {v.tekst && <p className="whitespace-pre-line text-pretty text-lg leading-relaxed text-[var(--soft)]">{v.tekst}</p>}
+              </article>
+            )) : (
+              <p className="border-t border-[var(--line)] py-10 text-lg">Er staan nu geen vacatures open. Een open sollicitatie is altijd welkom.</p>
+            )}
+          </div>
+        </section>
+
+        {/* One place to apply instead of a phone button on every card. */}
+        <section aria-labelledby="solliciteren-titel" className="mt-[8svh] rounded-3xl bg-[var(--accent)] px-6 py-10 text-black sm:px-12 sm:py-14">
+          <h2 id="solliciteren-titel" className={`${kop} text-[clamp(2.4rem,5vw,4rem)] leading-none`}>Zo solliciteer je</h2>
+          <p className="mt-4 max-w-xl text-pretty text-lg">
+            {mail ? "Mail of bel ons, of loop even binnen in de zaak." : "Bel ons, of loop even binnen in de zaak."} Vertel wie je bent en wanneer je kunt werken.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <a href={tel(telefoon)} className={`${KNOP} bg-black text-[var(--accent)] focus-visible:outline-black!`}>Bel {telefoon}</a>
+            {mail && <a href={mailNaar()} className={`${KNOP} border-[1.5px] border-black focus-visible:outline-black!`}>Mail je sollicitatie</a>}
+            <a href={ROUTE} target="_blank" rel="noopener noreferrer" className={`${KNOP} border-[1.5px] border-black/40 hover:border-black focus-visible:outline-black!`}>Route naar de zaak</a>
+          </div>
+        </section>
+      </main>
+    </Schil>
   );
 }
 
@@ -162,11 +231,11 @@ function Icoon({ d }: { d: string }) {
 }
 
 /** Phone-only bar at the bottom: the four things snackbar visitors come for, within thumb reach. */
-function Actiebalk({ telefoon, bestelUrl }: { telefoon: string; bestelUrl: string }) {
+function Actiebalk({ telefoon, bestelUrl, p }: { telefoon: string; bestelUrl: string; p: string }) {
   const item = "flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[12px] font-semibold uppercase tracking-[.1em]";
   return (
     <nav aria-label="Snelmenu" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-[var(--line)] bg-[var(--bg)]/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden">
-      <a href="#menu" className={item}><Icoon d={ICOON.menu} />Menu</a>
+      <a href={`${p}#menu`} className={item}><Icoon d={ICOON.menu} />Menu</a>
       <a href={tel(telefoon)} className={item}><Icoon d={ICOON.bel} />Bel</a>
       <a href={ROUTE} target="_blank" rel="noopener noreferrer" className={item}><Icoon d={ICOON.route} />Route</a>
       <a href={bestelUrl} target="_blank" rel="noopener" className={`${item} my-1.5 rounded-2xl bg-[var(--accent)] text-black`}><Icoon d={ICOON.bestel} />Bestel</a>
@@ -189,7 +258,7 @@ function Snel() {
   );
 }
 
-function Nav({ bestelUrl, mededeling }: { bestelUrl: string; mededeling?: SiteData["acties"][number] }) {
+function Nav({ bestelUrl, mededeling, p, vacatures }: { bestelUrl: string; mededeling?: SiteData["acties"][number]; p: string; vacatures: number }) {
   const { scrollY } = useScroll();
   const [solid, setSolid] = useState(false);
   const [weg, setWeg] = useState(false);
@@ -215,12 +284,16 @@ function Nav({ bestelUrl, mededeling }: { bestelUrl: string; mededeling?: SiteDa
         </div>
       )}
       <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-6 px-4 sm:px-7">
-        <a href="#top" aria-label="Pommies, naar boven"><Logo className="h-8 sm:h-9" /></a>
+        <a href={p ? "/" : "#top"} aria-label={p ? "Pommies, naar de homepage" : "Pommies, naar boven"}><Logo className="h-8 sm:h-9" /></a>
         <nav aria-label="Hoofdmenu" className="ml-auto hidden gap-8 text-[13px] font-semibold uppercase tracking-[.14em] md:flex">
-          <a href="#menu" className="hover:text-[var(--accent)]">Menu</a>
-          <a href="#tijden" className="hover:text-[var(--accent)]">Openingstijden</a>
-          <a href="#route" className="hover:text-[var(--accent)]">Route</a>
-          <a href="#werken-bij" className="hover:text-[var(--accent)]">Werken bij</a>
+          <a href={`${p}#menu`} className="hover:text-[var(--accent)]">Menu</a>
+          <a href={`${p}#tijden`} className="hover:text-[var(--accent)]">Openingstijden</a>
+          <a href={`${p}#route`} className="hover:text-[var(--accent)]">Route</a>
+          <a href="/werken-bij" aria-label={vacatures ? `Werken bij, ${vacatures} ${vacatures === 1 ? "vacature" : "vacatures"}` : undefined}
+            className="inline-flex items-center gap-2 hover:text-[var(--accent)]">
+            Werken bij
+            {vacatures > 0 && <span aria-hidden className="grid size-5 place-items-center rounded-full bg-[var(--accent)] text-[11px] tracking-normal text-black tabular-nums">{vacatures}</span>}
+          </a>
         </nav>
         <Bestel url={bestelUrl} className="ml-auto h-10 shrink-0 border-[1.5px] border-[var(--accent)] px-5 text-[12px] text-[var(--accent)] max-md:hidden md:ml-0" />
       </div>
@@ -260,7 +333,7 @@ function HeroLagen({ s, verhaal, reduce, kop, telefoon, bestelUrl, tijden, dicht
   const zacht = useSpring(s, { stiffness: 110, damping: 26, mass: 0.6 });
   const scale = useTransform(zacht, [0, 0.55], [1, verhaal ? 0.62 : 1], { ease: easeInOut });
   const radius = useTransform(zacht, [0, 0.55], [0, verhaal ? 28 : 0], { ease: easeInOut });
-  const kopY = useTransform(zacht, [0, 0.4], ["0vh", verhaal ? "-14vh" : "0vh"], { ease: easeInOut });
+  const kopY = useTransform(zacht, [0, 0.4], ["0vh", verhaal ? "-8vh" : "0vh"], { ease: easeInOut }); // leaves room top-left for a photo
   const waas = useTransform(s, [0.1, 0.6], [1, verhaal ? 0.8 : 1]); // stays darkish: the headline stays on the card
 
   return (
@@ -276,7 +349,7 @@ function HeroLagen({ s, verhaal, reduce, kop, telefoon, bestelUrl, tijden, dicht
     </motion.div>
 
     {/* Above the card, below the text. Phones and reduced motion skip them: the Sfeer strip shows the same photos. */}
-    {verhaal && fotos.map((f, i) => <ZijFoto key={f._key} foto={f} p={zacht} boven={i === 0} />)}
+    {verhaal && fotos.map((f, i) => <ZijFoto key={f._key} foto={f} p={zacht} links={i === 0} />)}
 
     <motion.div style={{ y: kopY }} className="absolute inset-x-0 bottom-0 mx-auto max-w-[1440px] px-4 pb-[9svh] sm:px-7">
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, ease: EASE, delay: 0.15 }}
@@ -307,17 +380,18 @@ function HeroLagen({ s, verhaal, reduce, kop, telefoon, bestelUrl, tijden, dicht
 }
 
 /**
- * Sfeerfoto that flies in from the right while the hero video shrinks into a card. Both land on the right,
- * staggered, so they never cover the headline and buttons on the left.
+ * Sfeerfoto that flies in from the side while the hero video shrinks into a card. They land on a diagonal:
+ * a small one top-left, above the headline, and a large one bottom-right, so neither covers the text.
+ * The top-left one is sized by screen height and skipped on short screens, where the headline fills the left anyway.
  */
-function ZijFoto({ foto, p, boven }: { foto: Foto; p: MotionValue<number>; boven: boolean }) {
+function ZijFoto({ foto, p, links }: { foto: Foto; p: MotionValue<number>; links: boolean }) {
   // Ease out: fast entry, soft landing next to the card.
-  const x = useTransform(p, [0.3, 0.75], ["60vw", "0vw"], { ease: easeOut });
-  const rotate = useTransform(p, [0.3, 0.75], boven ? [14, -4] : [14, 6], { ease: easeOut });
+  const x = useTransform(p, [0.3, 0.75], [links ? "-60vw" : "60vw", "0vw"], { ease: easeOut });
+  const rotate = useTransform(p, [0.3, 0.75], links ? [-14, -6] : [14, 6], { ease: easeOut });
   const opacity = useTransform(p, [0.3, 0.55], [0, 1]);
   return (
     <motion.div style={{ x, rotate, opacity }}
-      className={`absolute aspect-[3/4] w-[17vw] max-w-[280px] overflow-hidden rounded-2xl shadow-2xl will-change-transform ${boven ? "right-[15vw] top-[12svh]" : "bottom-[9svh] right-[3vw]"}`}>
+      className={`absolute aspect-[3/4] overflow-hidden rounded-2xl shadow-2xl will-change-transform ${links ? "left-[5vw] top-[10svh] h-[22svh] [@media(max-height:860px)]:hidden" : "bottom-[9svh] right-[3vw] w-[17vw] max-w-[280px]"}`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- Sanity CDN crops and resizes */}
       <img src={fotoUrl.image(bron(foto)).width(700).height(933).fit("crop").auto("format").url()} alt={foto.alt ?? ""}
         width={700} height={933} loading="lazy" decoding="async" className="h-full w-full object-cover" />
@@ -423,31 +497,37 @@ function Lightbox({ fotos, start, sluit }: { fotos: Foto[]; start: number; sluit
   );
 }
 
-function WerkenBij({ tekst, vacatures, mail, telefoon }: { tekst: string; vacatures: Vacature[]; mail?: string; telefoon: string }) {
-  const link = (titel?: string) =>
-    mail ? `mailto:${mail}?subject=${encodeURIComponent(titel ? `Sollicitatie: ${titel}` : "Open sollicitatie")}` : tel(telefoon);
+/** Teaser on the one-pager: the open vacancies as rows; the full texts and how to apply live on /werken-bij. */
+function WerkenBij({ tekst, vacatures }: { tekst: string; vacatures: Vacature[] }) {
   return (
     <section id="werken-bij" aria-labelledby="werken-titel" className="mx-auto max-w-[1200px] scroll-mt-20 px-5 pb-[12svh] sm:px-8">
-      <div className="border-t border-[var(--line)] pt-[10svh]">
-        <h2 id="werken-titel" className="font-[family-name:var(--font-kop)] text-[clamp(2.6rem,6vw,5.5rem)] uppercase leading-[.95]">Werken bij Pommies</h2>
-        <p className="mt-5 max-w-xl text-pretty text-lg text-[var(--soft)]">{tekst}</p>
-        {vacatures.length > 0 && <div className="mt-10 grid gap-6 md:grid-cols-2">
-          {vacatures.map((v) => (
-            <article key={v._id} className="flex flex-col rounded-3xl border border-[var(--line)] p-6">
-              {v.soort && <p className="text-[12px] font-semibold uppercase tracking-[.18em] text-[var(--accent)]">{v.soort}</p>}
-              <h3 className="mt-2 font-[family-name:var(--font-kop)] text-3xl uppercase leading-none">{v.titel}</h3>
-              {v.tekst && <p className="mt-3 whitespace-pre-line text-pretty text-[var(--soft)]">{v.tekst}</p>}
-              {/* Outline, not gold: the filled button is for ordering. */}
-              <a href={link(v.titel)} className={`${KNOP} mt-6 self-start border-[1.5px] border-[var(--accent)] text-[var(--accent)]`}>
-                {mail ? "Solliciteer" : "Bel om te solliciteren"} <Pijl />
-              </a>
-            </article>
-          ))}
-        </div>}
-        {!vacatures.length && <p className="mt-8 text-lg">Er staan nu geen vacatures open. Een open sollicitatie is altijd welkom.</p>}
-        <a href={link()} className={`${KNOP} mt-8 border-[1.5px] border-[var(--accent)] text-[var(--accent)]`}>
-          {mail ? "Stuur een open sollicitatie" : `Bel ons: ${telefoon}`} <Pijl />
-        </a>
+      <div className="grid gap-10 border-t border-[var(--line)] pt-[10svh] md:grid-cols-[1fr_1.15fr] md:gap-16">
+        <div>
+          <h2 id="werken-titel" className="font-[family-name:var(--font-kop)] text-[clamp(2.6rem,6vw,5.5rem)] uppercase leading-[.95]">Werken bij Pommies</h2>
+          <p className="mt-5 max-w-md text-pretty text-lg text-[var(--soft)]">{tekst}</p>
+        </div>
+        <div className="md:pt-4">
+          {vacatures.length > 0 ? (
+            <ul className="border-t border-[var(--line)]">
+              {vacatures.map((v) => (
+                <li key={v._id} className="border-b border-[var(--line)]">
+                  <a href={`/werken-bij#${v._id}`} className="group flex min-h-24 items-center gap-6 py-5 transition-colors hover:text-[var(--accent)]">
+                    <span className="flex-1">
+                      <span className="block font-[family-name:var(--font-kop)] text-[clamp(1.6rem,3vw,2.25rem)] uppercase leading-none">{v.titel}</span>
+                      {v.soort && <span className="mt-2 block text-pretty text-[var(--soft)]">{v.soort}</span>}
+                    </span>
+                    <span className="transition-transform duration-300 group-hover:translate-x-1"><Pijl /></span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <>
+              <p className="text-lg">Er staan nu geen vacatures open. Een open sollicitatie is altijd welkom.</p>
+              <a href="/werken-bij" className={`${KNOP} mt-6 border-[1.5px] border-[var(--accent)] text-[var(--accent)]`}>Zo solliciteer je <Pijl /></a>
+            </>
+          )}
+        </div>
       </div>
     </section>
   );
