@@ -6,7 +6,7 @@ const nacht = (t: Tijd) => !!(t.open && t.dicht && min(t.dicht) <= min(t.open));
 
 export const WEEK = [...DAGEN.slice(1), DAGEN[0]];
 
-/** "Nu open · tot 22:00" at `now`, in Dutch time. Null when no hours are filled in. */
+/** "Nu open · tot 22:00" / "Opent om 12:00" at `now`, in Dutch time. Null when no hours are filled in. */
 export function openNu(tijden: Tijd[], now: Date): { open: boolean; tekst: string } | null {
   if (!tijden.length) return null;
   const parts = new Intl.DateTimeFormat("nl-NL", {
@@ -21,7 +21,7 @@ export function openNu(tijden: Tijd[], now: Date): { open: boolean; tekst: strin
   if (gisteren && nacht(gisteren) && nu < min(gisteren.dicht!)) return { open: true, tekst: `Nu open · tot ${gisteren.dicht}` };
   if (vandaag) {
     if (nu >= min(vandaag.open!) && (nacht(vandaag) || nu < min(vandaag.dicht!))) return { open: true, tekst: `Nu open · tot ${vandaag.dicht}` };
-    if (nu < min(vandaag.open!)) return { open: false, tekst: `Gesloten · vandaag vanaf ${vandaag.open}` };
+    if (nu < min(vandaag.open!)) return { open: false, tekst: `Opent om ${vandaag.open}` };
   }
   return { open: false, tekst: "Nu gesloten" };
 }
