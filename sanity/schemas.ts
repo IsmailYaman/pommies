@@ -27,6 +27,46 @@ export const settings = defineType({
     defineField({ name: "telefoon", title: "Telefoon", type: "string", group: "algemeen", initialValue: "+31105916760" }),
     defineField({ name: "adres", title: "Adres", type: "text", group: "algemeen", rows: 2, initialValue: "Koningshoek 92295\n3144 BA Maassluis" }),
     defineField({
+      name: "routeTip",
+      title: "Hoe vind je ons?",
+      type: "string",
+      group: "algemeen",
+      description: "Eén zin onder de kaart, bijv. 'In winkelcentrum Koningshoek, gratis parkeren voor de deur.'",
+    }),
+    defineField({
+      name: "goedOmTeWeten",
+      title: "Goed om te weten",
+      type: "array",
+      group: "algemeen",
+      of: [{ type: "string" }],
+      description: "Korte regels bij de openingstijden, bijv. 'Je kunt bij ons pinnen' of 'We bezorgen niet, alleen afhalen'. Leeg = niet tonen.",
+    }),
+    defineField({
+      name: "menuBovenaan",
+      title: "Menu: deze categorieën eerst",
+      type: "array",
+      group: "algemeen",
+      of: [defineArrayMember({ type: "reference", to: [{ type: "menuCategorie" }], weak: true })],
+      description: "In deze volgorde bovenaan het menu op de site. De rest volgt in de volgorde van onesix.",
+    }),
+    defineField({
+      name: "menuUitleg",
+      title: "Menu: uitleg bij een categorie",
+      type: "array",
+      group: "algemeen",
+      of: [
+        defineArrayMember({
+          type: "object",
+          name: "uitleg",
+          fields: [
+            defineField({ name: "categorie", type: "reference", to: [{ type: "menuCategorie" }], weak: true, validation: (r) => r.required() }),
+            defineField({ name: "tekst", type: "string", validation: (r) => r.required().max(80), description: "Bijv. 'Met friet en drinken.'" }),
+          ],
+          preview: { select: { title: "categorie.naam", subtitle: "tekst" } },
+        }),
+      ],
+    }),
+    defineField({
       name: "bestelUrl",
       title: "Link naar bestellen",
       group: "algemeen",
@@ -69,6 +109,24 @@ export const settings = defineType({
               subtitle: gesloten ? "Gesloten" : `${open ?? "?"} – ${dicht ?? "?"}`,
             }),
           },
+        }),
+      ],
+    }),
+    defineField({
+      name: "gesloten",
+      title: "Extra dagen dicht",
+      description: "Feestdagen of vakantie. Op deze dagen zegt de site 'gesloten', wat de openingstijden ook zeggen.",
+      group: "tijden",
+      type: "array",
+      of: [
+        defineArrayMember({
+          type: "object",
+          name: "dichtOp",
+          fields: [
+            defineField({ name: "datum", type: "date", validation: (r) => r.required() }),
+            defineField({ name: "reden", type: "string", description: "Bijv. 'Eerste kerstdag'" }),
+          ],
+          preview: { select: { title: "datum", subtitle: "reden" } },
         }),
       ],
     }),
@@ -270,6 +328,7 @@ export const vacature = defineType({
     defineField({ name: "titel", type: "string", description: "Bijv. 'Medewerker keuken'", validation: (r) => r.required().max(60) }),
     defineField({ name: "soort", type: "string", description: "Bijv. 'Bijbaan · 10–20 uur per week'" }),
     defineField({ name: "tekst", title: "Omschrijving", type: "text", rows: 5 }),
+    defineField({ name: "tot", title: "Tonen tot en met", type: "date", description: "Leeg = blijft staan" }),
   ],
   preview: { select: { title: "titel", subtitle: "soort" } },
 });

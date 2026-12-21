@@ -103,6 +103,7 @@ UI-audit (21-12-2026, branch `ui-audit`):
 - Openingsvideo en stilstaand beeld: in Studio onder Instellingen, tab "Foto's en video". Ze worden via de Sanity-CDN geserveerd. Een video boven de 8 MB geeft een validatiefout, omdat elke bezoeker hem downloadt; korte clips zijn volgens Sanity prima, lange video hoort bij Mux. Leeg = de bestanden in `public/`.
 - Actiebanners hebben een veld "Soort". Een mededeling (bijv. "Dicht met kerst") is een goudkleurige balk helemaal bovenaan de site; die klapt in zodra je scrolt. Een actie is een blok boven het menu, met foto. Eén actie vult de volle breedte. Op de tv staat "Let op" bij een mededeling en "Actie" bij een actie.
 - Menu (branch `menu-compact`): Frisdranken, Sauzen, Smoothies en Milkshakes staan compact zonder foto (lijst `BIJZAAK` in `app/site.tsx`, op naam). Vanaf 1280px staan producten in 2 kolommen. De categorie waar je bent licht op in de chips.
+- Critique-fixes (branch `critique-fixes`, 21-12-2026): nieuwe velden in Studio onder Algemeen: "Hoe vind je ons?", "Goed om te weten", "Menu: deze categorieën eerst", "Menu: uitleg bij een categorie". Onder Openingstijden: "Extra dagen dicht" (25 en 26 december staan erin). Vacatures hebben "Tonen tot en met". Een volledig uitverkochte categorie klapt in tot één regel.
 - Nog open: een mobiele versie van de hero-video (±1,5 MB). Daarvoor is ffmpeg nodig.
 
 Volgende stap: demo bij de klant, daarna Pro en de DNS.

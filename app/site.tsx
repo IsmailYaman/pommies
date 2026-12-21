@@ -7,7 +7,7 @@ import { MotionConfig, easeInOut, easeOut, motion, useMotionValueEvent, useReduc
 import { ReactLenis, useLenis } from "lenis/react";
 import { createImageUrlBuilder, type SanityImageSource } from "@sanity/image-url";
 import "lenis/dist/lenis.css";
-import { openNu, WEEK, type Tijd } from "@/lib/open";
+import { datumNl, openNu, WEEK, type Tijd } from "@/lib/open";
 import { euro } from "@/lib/euro";
 import type { Foto, Site as SiteData, Vacature } from "@/sanity/fetch";
 import { dataset, projectId } from "@/sanity/env";
@@ -30,12 +30,18 @@ export function Site({ data }: { data: SiteData }) {
   const s = data.settings ?? {};
   const info = {
     kop: s.kop ?? "Verse friet, echte burgers",
-    intro: s.intro ?? "Verse patat, burgers van de grill en milkshakes in Koningshoek, Maassluis. Bestel online en haal het warm op.",
+    intro: s.intro ?? "Verse patat, burgers van de grill, kip en scherpe combi deals. In Koningshoek, Maassluis.",
     telefoon: s.telefoon ?? "010 591 6760",
     adres: s.adres ?? "Koningshoek 92295\n3144 BA Maassluis",
     bestelUrl: s.bestelUrl ?? "https://online.byonesix.com/pommies",
     tijden: s.openingstijden ?? [],
+    dicht: s.gesloten ?? [],
   };
+  // Categories picked in Studio go first (in that order); the rest keep the onesix order.
+  const eerst = s.menuBovenaan ?? [];
+  const plek = (id: string) => (eerst.includes(id) ? eerst.indexOf(id) : eerst.length);
+  const menu = [...data.menu].sort((a, b) => plek(a._id) - plek(b._id));
+  const uitleg = Object.fromEntries((s.menuUitleg ?? []).map((u) => [u.id, u.tekst]));
   const mededeling = data.acties.find((a) => a.soort === "mededeling"); // newest one; one bar is enough
   const blokken = data.acties.filter((a) => a.soort !== "mededeling");
   return (
@@ -43,23 +49,30 @@ export function Site({ data }: { data: SiteData }) {
       {!reduce && <ReactLenis root options={{ lerp: 0.09, anchors: true }} />}
       <div style={{ "--bg": "#0f0d08", "--ink": "#f6eedc", "--soft": "rgba(246,238,220,.72)", "--line": "rgba(246,238,220,.16)", "--accent": "#dfb57a" } as CSSProperties}
         className="min-h-screen bg-[var(--bg)] pb-[calc(4rem+env(safe-area-inset-bottom))] font-[family-name:var(--font-sans)] text-[var(--ink)] antialiased md:pb-0">
+        {/* Skip link: parked above the screen, slides in on keyboard focus (same size in every state). */}
+        <a href="#menu" className="fixed left-4 top-4 z-50 -translate-y-24 rounded-full bg-[var(--accent)] px-5 py-3 text-sm font-semibold text-black transition-transform focus:translate-y-0">Naar het menu</a>
         <Nav bestelUrl={info.bestelUrl} mededeling={mededeling} />
         <main id="top">
-          <Hero kop={info.kop} telefoon={info.telefoon} bestelUrl={info.bestelUrl} tijden={info.tijden} fotos={s.heroFotos ?? []} reduce={reduce}
-            video={s.heroVideo ?? "/hero.mp4"} poster={s.heroPoster ? `${s.heroPoster}?w=1920&fit=max&auto=format` : "/hero-poster.jpg"} />
-          <Snel telefoon={info.telefoon} tijden={info.tijden} />
+          <Hero kop={info.kop} telefoon={info.telefoon} bestelUrl={info.bestelUrl} tijden={info.tijden} dicht={info.dicht} fotos={s.heroFotos ?? []} reduce={reduce}
+            video={s.heroVideo ?? "/hero.mp4"} poster={s.heroPoster} />
+          <Snel />
           <Statement tekst={info.intro} />
           <div className="mx-auto max-w-[1440px] px-5 sm:px-8"><Band reduce={reduce} /></div>
           {blokken.length > 0 && <Acties acties={blokken} />}
-          <Kaart menu={data.menu} bestelUrl={info.bestelUrl} reduce={reduce} />
+          <Kaart menu={menu} uitleg={uitleg} bestelUrl={info.bestelUrl} reduce={reduce} />
           <Sfeer fotos={s.sfeerfotos ?? []} reduce={reduce} />
-          <Info {...info} />
+          <Info {...info} routeTip={s.routeTip} goedOmTeWeten={s.goedOmTeWeten ?? []} />
           <WerkenBij tekst={s.werkenBij ?? "Kom ons team versterken. Geen ervaring nodig, wel zin om hard te werken en lol te hebben."}
             vacatures={data.vacatures} mail={s.sollicitatieMail} telefoon={info.telefoon} />
         </main>
         <footer className="px-5 py-12 text-center text-sm text-[var(--soft)]">
+          {/* End on ordering, not on hiring. */}
+          <div className="mb-14 flex flex-col items-center gap-5 text-[var(--ink)]">
+            <p className="font-[family-name:var(--font-kop)] text-[clamp(2rem,5vw,3.5rem)] uppercase leading-none">Trek gekregen?</p>
+            <Bestel url={info.bestelUrl} className="bg-[var(--accent)] text-black" />
+          </div>
           <Logo className="mx-auto h-10" />
-          <p className="mt-4">Snackbar Pommies · Koningshoek, Maassluis · KvK 34100647</p>
+          <p className="mt-4 text-pretty">Snackbar Pommies · Koningshoek, Maassluis · KvK 34100647</p>
           <nav aria-label="Footer" className="mt-3 flex flex-wrap justify-center gap-x-6">
             {[[tel(info.telefoon), `Bel ${info.telefoon}`], ["#tijden", "Openingstijden"], [FACEBOOK, "Facebook"], ["#werken-bij", "Werken bij Pommies"]].map(([href, label]) => (
               <a key={href} href={href} {...(href.startsWith("http") && { target: "_blank", rel: "noopener noreferrer" })}
@@ -103,15 +116,22 @@ function Band({ reduce }: { reduce: boolean }) {
   );
 }
 
-/** "Nu open · tot 22:00": computed after load (visitor's clock, Dutch time), refreshed every minute. */
-function OpenBadge({ tijden }: { tijden: Tijd[] }) {
-  const [status, setStatus] = useState<ReturnType<typeof openNu>>(null);
+/** The visitor's clock, set after load (so server and client render the same) and refreshed every minute. */
+function useNu() {
+  const [nu, setNu] = useState<Date | null>(null);
   useEffect(() => {
-    const t = () => setStatus(openNu(tijden, new Date()));
+    const t = () => setNu(new Date());
     const eerst = setTimeout(t, 0);
     const id = setInterval(t, 60_000);
     return () => { clearTimeout(eerst); clearInterval(id); };
-  }, [tijden]);
+  }, []);
+  return nu;
+}
+
+/** "Nu open · tot 22:00", in Dutch time; extra closed dates from Studio win over the weekly hours. */
+function OpenBadge({ tijden, dicht }: { tijden: Tijd[]; dicht: string[] }) {
+  const nu = useNu();
+  const status = nu && openNu(tijden, nu, dicht);
   if (!status) return null;
   return (
     <span className="inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-black/35 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[.14em] backdrop-blur-sm">
@@ -154,16 +174,14 @@ function Actiebalk({ telefoon, bestelUrl }: { telefoon: string; bestelUrl: strin
   );
 }
 
-/** Right under the hero: open or not, where, and one tap to call or plan a route. */
-function Snel({ telefoon, tijden }: { telefoon: string; tijden: Tijd[] }) {
+/** Right under the hero: where, all hours, and the route. Open status and calling sit in the hero already. */
+function Snel() {
   return (
     <section aria-label="Snel naar" className="border-b border-[var(--line)]">
       <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-x-6 gap-y-3 px-5 py-5 sm:px-8">
-        <OpenBadge tijden={tijden} />
         <a href="#tijden" className="inline-flex min-h-11 items-center text-[var(--soft)] underline-offset-4 hover:text-[var(--ink)] hover:underline">Alle openingstijden</a>
         <span className="text-[var(--soft)] max-sm:hidden">Koningshoek, Maassluis</span>
         <div className="flex gap-3 max-md:hidden sm:ml-auto">
-          <a href={tel(telefoon)} className={`${KNOP} h-11 border-[1.5px] border-[var(--line)] px-5 text-[12px] hover:border-[var(--accent)]`}>Bel {telefoon}</a>
           <a href={ROUTE} target="_blank" rel="noopener noreferrer" className={`${KNOP} h-11 border-[1.5px] border-[var(--line)] px-5 text-[12px] hover:border-[var(--accent)]`}>Route</a>
         </div>
       </div>
@@ -174,9 +192,17 @@ function Snel({ telefoon, tijden }: { telefoon: string; tijden: Tijd[] }) {
 function Nav({ bestelUrl, mededeling }: { bestelUrl: string; mededeling?: SiteData["acties"][number] }) {
   const { scrollY } = useScroll();
   const [solid, setSolid] = useState(false);
-  useMotionValueEvent(scrollY, "change", (y) => setSolid(y > 40));
+  const [weg, setWeg] = useState(false);
+  useMotionValueEvent(scrollY, "change", (y) => {
+    setSolid(y > 40);
+    // Phones: once the menu's category bar is stuck at the top, the header steps aside so the list gets the room.
+    const balk = document.querySelector("[data-chipbalk]")?.getBoundingClientRect();
+    const menu = document.getElementById("menu")?.getBoundingClientRect();
+    setWeg(!!balk?.height && !!menu && balk.top <= 64 && menu.bottom > 200);
+  });
+  useEffect(() => { document.documentElement.dataset.kop = weg ? "weg" : ""; }, [weg]);
   return (
-    <header className={`fixed inset-x-0 top-0 z-30 transition-colors duration-500 ${solid ? "bg-[var(--bg)]/80 backdrop-blur-md" : ""}`}>
+    <header className={`fixed inset-x-0 top-0 z-30 transition-[background-color,translate] duration-500 ${solid ? "bg-[var(--bg)]/80 backdrop-blur-md" : ""} ${weg ? "max-md:-translate-y-full" : ""}`}>
       {/* Announcement bar ("Dicht met kerst"): visible on arrival, folds away once you scroll so it never covers content. */}
       {mededeling && (
         <div aria-hidden={solid} className={`grid transition-[grid-template-rows] duration-500 ${solid ? "grid-rows-[0fr]" : "grid-rows-[1fr]"}`}>
@@ -192,8 +218,8 @@ function Nav({ bestelUrl, mededeling }: { bestelUrl: string; mededeling?: SiteDa
         <a href="#top" aria-label="Pommies, naar boven"><Logo className="h-8 sm:h-9" /></a>
         <nav aria-label="Hoofdmenu" className="ml-auto hidden gap-8 text-[13px] font-semibold uppercase tracking-[.14em] md:flex">
           <a href="#menu" className="hover:text-[var(--accent)]">Menu</a>
-          <a href="#tijden" className="hover:text-[var(--accent)]">Tijden</a>
-          <a href="#contact" className="hover:text-[var(--accent)]">Route</a>
+          <a href="#tijden" className="hover:text-[var(--accent)]">Openingstijden</a>
+          <a href="#route" className="hover:text-[var(--accent)]">Route</a>
           <a href="#werken-bij" className="hover:text-[var(--accent)]">Werken bij</a>
         </nav>
         <Bestel url={bestelUrl} className="ml-auto h-10 shrink-0 border-[1.5px] border-[var(--accent)] px-5 text-[12px] text-[var(--accent)] max-md:hidden md:ml-0" />
@@ -202,29 +228,31 @@ function Nav({ bestelUrl, mededeling }: { bestelUrl: string; mededeling?: SiteDa
   );
 }
 
-function Hero({ kop, telefoon, bestelUrl, tijden, fotos, reduce, video, poster }: {
-  kop: string; telefoon: string; bestelUrl: string; tijden: Tijd[]; fotos: Foto[]; reduce: boolean; video: string; poster: string;
+function Hero({ kop, telefoon, bestelUrl, tijden, dicht, fotos, reduce, video, poster }: {
+  kop: string; telefoon: string; bestelUrl: string; tijden: Tijd[]; dicht: string[]; fotos: Foto[]; reduce: boolean; video: string; poster?: string;
 }) {
   const ref = useRef<HTMLElement>(null);
   // Scroll story (video shrinks into a card, headline moves up) only on tablet and up: on a phone it would
   // cost a whole extra screen of scrolling before the menu.
-  const verhaal = useMedia("(min-width: 768px)") && !reduce;
+  const groot = useMedia("(min-width: 768px)");
+  const verhaal = groot && !reduce;
+  const still = poster ? `${poster}?w=${groot ? 1920 : 1080}&fit=max&auto=format` : "/hero-poster.jpg";
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
 
   return (
-    <section ref={ref} aria-label="Welkom" className={verhaal ? "relative h-[280svh]" : "relative"}>
+    <section ref={ref} aria-label="Welkom" className={verhaal ? "relative h-[170svh]" : "relative"}>
       <div className="sticky top-0 h-svh overflow-hidden">
         {/* Keyed on `verhaal`: Motion runs these opacities as accelerated scroll animations that keep the ranges
             from their first render, so the layers must remount when the media query flips after hydration. */}
         <HeroLagen key={String(verhaal)} s={scrollYProgress} verhaal={verhaal} reduce={reduce}
-          kop={kop} telefoon={telefoon} bestelUrl={bestelUrl} tijden={tijden} fotos={fotos} video={video} poster={poster} />
+          kop={kop} telefoon={telefoon} bestelUrl={bestelUrl} tijden={tijden} dicht={dicht} fotos={fotos} video={video} poster={still} />
       </div>
     </section>
   );
 }
 
-function HeroLagen({ s, verhaal, reduce, kop, telefoon, bestelUrl, tijden, fotos, video, poster }: {
-  s: MotionValue<number>; verhaal: boolean; reduce: boolean; kop: string; telefoon: string; bestelUrl: string; tijden: Tijd[]; fotos: Foto[];
+function HeroLagen({ s, verhaal, reduce, kop, telefoon, bestelUrl, tijden, dicht, fotos, video, poster }: {
+  s: MotionValue<number>; verhaal: boolean; reduce: boolean; kop: string; telefoon: string; bestelUrl: string; tijden: Tijd[]; dicht: string[]; fotos: Foto[];
   video: string; poster: string;
 }) {
   // The card is small by 0.55, so the two side photos (0.3–0.75) fly in around it. A spring on top of the scroll
@@ -248,12 +276,12 @@ function HeroLagen({ s, verhaal, reduce, kop, telefoon, bestelUrl, tijden, fotos
     </motion.div>
 
     {/* Above the card, below the text. Phones and reduced motion skip them: the Sfeer strip shows the same photos. */}
-    {verhaal && fotos.map((f, i) => <ZijFoto key={f._key} foto={f} p={zacht} links={i === 0} />)}
+    {verhaal && fotos.map((f, i) => <ZijFoto key={f._key} foto={f} p={zacht} boven={i === 0} />)}
 
     <motion.div style={{ y: kopY }} className="absolute inset-x-0 bottom-0 mx-auto max-w-[1440px] px-4 pb-[9svh] sm:px-7">
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, ease: EASE, delay: 0.15 }}
         className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3">
-        <OpenBadge tijden={tijden} />
+        <OpenBadge tijden={tijden} dicht={dicht} />
         <p className="text-[12px] font-semibold uppercase tracking-[.18em] text-[var(--accent)] sm:text-sm">Snackbar · Maassluis</p>
       </motion.div>
       {/* Logo is the name; it wipes in from left to right like handwriting. */}
@@ -262,27 +290,34 @@ function HeroLagen({ s, verhaal, reduce, kop, telefoon, bestelUrl, tijden, fotos
           transition={{ duration: 1.6, ease: EASE, delay: 0.3 }}>
           <Logo className="h-auto w-full" />
         </motion.span>
-        <span className="mt-4 block font-[family-name:var(--font-kop)] text-[clamp(1.8rem,4.6vw,3.6rem)] uppercase leading-[1]">{kop}</span>
+        <span className="mt-4 block font-[family-name:var(--font-kop)] text-[clamp(1.8rem,4.6vw,3.6rem)] uppercase leading-[1]">
+          {/* Hyphenated words ("Zuid-Holland") never break at the hyphen. */}
+          {kop.split(" ").map((w, i) => <span key={i}>{i > 0 && " "}{w.includes("-") ? <span className="whitespace-nowrap">{w}</span> : w}</span>)}
+        </span>
       </h1>
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, ease: EASE, delay: 0.9 }}
         className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
         <Bestel url={bestelUrl} className="bg-[var(--accent)] text-black" />
-        <a href={tel(telefoon)} className={`${KNOP} border-[1.5px] border-[var(--ink)]/40 bg-black/30 backdrop-blur-sm hover:border-[var(--ink)]`}>Bel {telefoon}</a>
+        {/* Phones have Bel in the bottom bar. */}
+        <a href={tel(telefoon)} className={`${KNOP} border-[1.5px] border-[var(--ink)]/40 bg-black/30 backdrop-blur-sm hover:border-[var(--ink)] max-md:hidden`}>Bel {telefoon}</a>
       </motion.div>
     </motion.div>
     </>
   );
 }
 
-/** Sfeerfoto that flies in from the side (left or right) while the hero video shrinks into a card. */
-function ZijFoto({ foto, p, links }: { foto: Foto; p: MotionValue<number>; links: boolean }) {
+/**
+ * Sfeerfoto that flies in from the right while the hero video shrinks into a card. Both land on the right,
+ * staggered, so they never cover the headline and buttons on the left.
+ */
+function ZijFoto({ foto, p, boven }: { foto: Foto; p: MotionValue<number>; boven: boolean }) {
   // Ease out: fast entry, soft landing next to the card.
-  const x = useTransform(p, [0.3, 0.75], [links ? "-60vw" : "60vw", "0vw"], { ease: easeOut });
-  const rotate = useTransform(p, [0.3, 0.75], links ? [-14, -5] : [14, 6], { ease: easeOut });
+  const x = useTransform(p, [0.3, 0.75], ["60vw", "0vw"], { ease: easeOut });
+  const rotate = useTransform(p, [0.3, 0.75], boven ? [14, -4] : [14, 6], { ease: easeOut });
   const opacity = useTransform(p, [0.3, 0.55], [0, 1]);
   return (
     <motion.div style={{ x, rotate, opacity }}
-      className={`absolute aspect-[3/4] w-[22vw] max-w-[340px] overflow-hidden rounded-2xl shadow-2xl will-change-transform ${links ? "left-[3vw] top-[24svh]" : "bottom-[16svh] right-[3vw]"}`}>
+      className={`absolute aspect-[3/4] w-[17vw] max-w-[280px] overflow-hidden rounded-2xl shadow-2xl will-change-transform ${boven ? "right-[15vw] top-[12svh]" : "bottom-[9svh] right-[3vw]"}`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- Sanity CDN crops and resizes */}
       <img src={fotoUrl.image(bron(foto)).width(700).height(933).fit("crop").auto("format").url()} alt={foto.alt ?? ""}
         width={700} height={933} loading="lazy" decoding="async" className="h-full w-full object-cover" />
@@ -307,41 +342,25 @@ function Statement({ tekst }: { tekst: string }) {
 }
 
 function Woord({ p, van, tot, children }: { p: MotionValue<number>; van: number; tot: number; children: string }) {
-  const opacity = useTransform(p, [van, tot], [0.14, 1]);
+  const opacity = useTransform(p, [van, tot], [0.4, 1]); // floor keeps unlit words readable (≥3:1 for this display size)
   return <><motion.span style={{ opacity }}>{children}</motion.span>{" "}</>;
 }
 
 const fotoUrl = createImageUrlBuilder({ projectId, dataset });
 const bron = (f: Foto) => f as unknown as SanityImageSource; // crop/hotspot come straight from Sanity
 
-/**
- * Sfeerfoto's from Studio. A real horizontal scroller (swipe, trackpad, arrow buttons) that also drifts sideways
- * while you scroll the page, so it moves on its own and can still be scrolled by hand. Click opens the lightbox.
- */
+/** Sfeerfoto's from Studio: a plain horizontal scroller (swipe, trackpad, arrow buttons). Click opens the lightbox. */
 function Sfeer({ fotos, reduce }: { fotos: Foto[]; reduce: boolean }) {
-  const ref = useRef<HTMLElement>(null);
   const lijst = useRef<HTMLUListElement>(null);
   const [open, setOpen] = useState<number | null>(null);
-  const { scrollY } = useScroll();
-  const vorige = useRef(0);
-  useMotionValueEvent(scrollY, "change", (y) => {
-    const delta = y - vorige.current;
-    vorige.current = y;
-    const el = lijst.current, sectie = ref.current;
-    if (reduce || !el || !sectie) return;
-    const r = sectie.getBoundingClientRect();
-    if (r.bottom < 0 || r.top > window.innerHeight || Math.abs(delta) > window.innerHeight / 2) return; // skip anchor jumps
-    // One pass of the section through the viewport sweeps the whole strip; manual scrolling just shifts the start point.
-    el.scrollLeft += (delta * (el.scrollWidth - el.clientWidth)) / (r.height + window.innerHeight);
-  });
   const schuif = (richting: 1 | -1) => {
     const el = lijst.current;
     el?.scrollBy({ left: richting * (el.firstElementChild?.clientWidth ?? 300), behavior: reduce ? "auto" : "smooth" });
   };
   if (!fotos.length) return null;
   return (
-    <section ref={ref} aria-label="Sfeerfoto's" className="py-[4svh]">
-      <ul ref={lijst} className={`flex gap-4 overflow-x-auto px-5 [scrollbar-width:none] sm:gap-6 sm:px-8 ${reduce ? "snap-x snap-mandatory" : ""}`}>
+    <section aria-label="Sfeerfoto's" className="py-[4svh]">
+      <ul ref={lijst} className="flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 [scrollbar-width:none] sm:scroll-px-8 sm:gap-6 sm:px-8">
         {fotos.map((f, i) => (
           <li key={f._key} className="w-[68vw] shrink-0 snap-start sm:w-[38vw] lg:w-[26vw]">
             <button type="button" onClick={() => setOpen(i)} aria-label={`Foto vergroten: ${f.alt ?? "sfeerfoto"}`}
@@ -411,14 +430,17 @@ function WerkenBij({ tekst, vacatures, mail, telefoon }: { tekst: string; vacatu
     <section id="werken-bij" aria-labelledby="werken-titel" className="mx-auto max-w-[1200px] scroll-mt-20 px-5 pb-[12svh] sm:px-8">
       <div className="border-t border-[var(--line)] pt-[10svh]">
         <h2 id="werken-titel" className="font-[family-name:var(--font-kop)] text-[clamp(2.6rem,6vw,5.5rem)] uppercase leading-[.95]">Werken bij Pommies</h2>
-        <p className="mt-5 max-w-xl text-lg text-[var(--soft)]">{tekst}</p>
+        <p className="mt-5 max-w-xl text-pretty text-lg text-[var(--soft)]">{tekst}</p>
         {vacatures.length > 0 && <div className="mt-10 grid gap-6 md:grid-cols-2">
           {vacatures.map((v) => (
             <article key={v._id} className="flex flex-col rounded-3xl border border-[var(--line)] p-6">
               {v.soort && <p className="text-[12px] font-semibold uppercase tracking-[.18em] text-[var(--accent)]">{v.soort}</p>}
               <h3 className="mt-2 font-[family-name:var(--font-kop)] text-3xl uppercase leading-none">{v.titel}</h3>
-              {v.tekst && <p className="mt-3 whitespace-pre-line text-[var(--soft)]">{v.tekst}</p>}
-              <a href={link(v.titel)} className={`${KNOP} mt-6 self-start bg-[var(--accent)] text-black`}>Solliciteer <Pijl /></a>
+              {v.tekst && <p className="mt-3 whitespace-pre-line text-pretty text-[var(--soft)]">{v.tekst}</p>}
+              {/* Outline, not gold: the filled button is for ordering. */}
+              <a href={link(v.titel)} className={`${KNOP} mt-6 self-start border-[1.5px] border-[var(--accent)] text-[var(--accent)]`}>
+                {mail ? "Solliciteer" : "Bel om te solliciteren"} <Pijl />
+              </a>
             </article>
           ))}
         </div>}
@@ -456,7 +478,7 @@ const ZICHTBAAR = 8; // items per category shown directly; the rest behind "Nog 
 // Side orders get a compact list without photos. Matched on the onesix name; a new category just gets the normal list.
 const BIJZAAK = new Set(["Frisdranken", "Sauzen", "Smoothies", "Milkshakes"]);
 
-function Kaart({ menu, bestelUrl, reduce }: { menu: SiteData["menu"]; bestelUrl: string; reduce: boolean }) {
+function Kaart({ menu, uitleg, bestelUrl, reduce }: { menu: SiteData["menu"]; uitleg: Record<string, string>; bestelUrl: string; reduce: boolean }) {
   const [actief, setActief] = useState<string>();
   const balk = useRef<HTMLElement>(null);
   // Highlight the category crossing a thin band at ~30% of the viewport.
@@ -494,8 +516,11 @@ function Kaart({ menu, bestelUrl, reduce }: { menu: SiteData["menu"]; bestelUrl:
       </div>
     </div>
   );
+  // Sold-out items sink to the bottom; a category that is sold out entirely folds to one line and loses its chip.
+  const kaart = menu.map((c) => ({ ...c, producten: [...c.producten].sort((a, b) => Number(a.uitverkocht) - Number(b.uitverkocht)) }));
+  const op = (c: SiteData["menu"][number]) => c.producten.length > 0 && c.producten.every((p) => p.uitverkocht);
   const chip = "inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-[13px] font-semibold uppercase tracking-[.1em] transition-colors";
-  const links = menu.map((c) => (
+  const links = kaart.filter((c) => !op(c)).map((c) => (
     <a key={c._id} href={`#${c._id}`} aria-current={actief === c._id || undefined}
       className={`${chip} ${actief === c._id ? "border-[var(--accent)] bg-[var(--accent)] text-black" : "border-[var(--line)] hover:border-[var(--accent)] hover:text-[var(--accent)]"}`}>
       {c.naam}
@@ -505,24 +530,38 @@ function Kaart({ menu, bestelUrl, reduce }: { menu: SiteData["menu"]; bestelUrl:
     <section id="menu" aria-labelledby="menu-titel" className="mx-auto grid max-w-[1200px] scroll-mt-20 gap-12 px-5 py-[14svh] sm:px-8 md:grid-cols-[1fr_1.4fr] xl:grid-cols-[320px_1fr]">
       <div className="md:sticky md:top-28 md:self-start">
         <h2 id="menu-titel" className="font-[family-name:var(--font-kop)] text-[clamp(2.6rem,6vw,5.5rem)] uppercase leading-[.95]">Menu</h2>
-        <p className="mt-5 max-w-sm text-[var(--soft)]">Altijd de actuele prijzen. Bestel online en haal je bestelling warm op.</p>
+        <p className="mt-5 max-w-sm text-pretty text-[var(--soft)]">Altijd de actuele prijzen en voorraad. Bestel online en haal het warm op.</p>
         <Bestel url={bestelUrl} className="mt-6 bg-[var(--accent)] text-black" />
         <nav aria-label="Menucategorieën" className="mt-8 flex max-w-sm flex-wrap gap-2 max-md:hidden">{links}</nav>
         <div className="mt-8 hidden max-w-sm md:block"><Band reduce={reduce} /></div>
       </div>
       <div className="grid min-w-0 gap-14">
         {/* Phones: one swipeable row of categories that sticks under the header while you scroll the menu. */}
-        <nav ref={balk} aria-label="Menucategorieën" className="sticky top-16 z-20 -mx-5 -mb-8 flex gap-2 overflow-x-auto bg-[var(--bg)]/95 px-5 py-2 backdrop-blur-md [scrollbar-width:none] md:hidden">{links}</nav>
-        {menu.map((c) => {
+        <nav ref={balk} data-chipbalk aria-label="Menucategorieën" className="sticky top-16 z-20 transition-[top] duration-500 in-data-[kop=weg]:top-0 -mx-5 -mb-8 flex gap-2 overflow-x-auto bg-[var(--bg)]/95 px-5 py-2 backdrop-blur-md [scrollbar-width:none] md:hidden">{links}</nav>
+        {kaart.map((c) => {
           const klein = BIJZAAK.has(c.naam);
+          if (op(c)) return (
+            <div key={c._id} id={c._id} className="scroll-mt-36 md:scroll-mt-24">
+              <h3 className="font-[family-name:var(--font-kop)] text-3xl uppercase text-[var(--soft)]">{c.naam}</h3>
+              <p className="mt-2 text-[var(--soft)]">Tijdelijk uitverkocht.</p>
+            </div>
+          );
           // Wide screens: two columns. Side orders also on the full-width small-tablet layout.
           const lijst = `grid xl:grid-cols-2 xl:gap-x-10 ${klein ? "gap-y-3 sm:max-md:grid-cols-2 sm:max-md:gap-x-10" : "gap-4"}`;
           return (
             <div key={c._id} id={c._id} className="scroll-mt-36 md:scroll-mt-24">
-              <motion.h3 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-60px" }} transition={{ duration: 0.9, ease: EASE }}
-                className="font-[family-name:var(--font-kop)] text-3xl uppercase text-[var(--accent)]">
-                {c.naam}
-              </motion.h3>
+              <div className="flex items-baseline justify-between gap-4">
+                <motion.h3 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-60px" }} transition={{ duration: 0.9, ease: EASE }}
+                  className="font-[family-name:var(--font-kop)] text-3xl uppercase text-[var(--accent)]">
+                  {c.naam}
+                </motion.h3>
+                {/* Seen something you like? Order it from here instead of scrolling back up. */}
+                <a href={bestelUrl} target="_blank" rel="noopener" aria-label={`Bestel ${c.naam} online`}
+                  className="inline-flex min-h-11 shrink-0 items-center gap-2 text-[13px] font-semibold uppercase tracking-[.14em] text-[var(--soft)] hover:text-[var(--accent)]">
+                  Bestel <Pijl />
+                </a>
+              </div>
+              {uitleg[c._id] && <p className="mt-1 text-pretty text-[var(--soft)]">{uitleg[c._id]}</p>}
               <ul className={`mt-5 ${lijst}`}>
                 {c.producten.slice(0, ZICHTBAAR).map((p) => <li key={p._key}>{item(p, klein)}</li>)}
               </ul>
@@ -543,42 +582,56 @@ function Kaart({ menu, bestelUrl, reduce }: { menu: SiteData["menu"]; bestelUrl:
   );
 }
 
-function Info({ telefoon, adres, tijden }: { telefoon: string; adres: string; tijden: Tijd[] }) {
+function Info({ telefoon, adres, tijden, dicht, routeTip, goedOmTeWeten }: {
+  telefoon: string; adres: string; tijden: Tijd[]; dicht: string[]; routeTip?: string; goedOmTeWeten: string[];
+}) {
   const kop = "text-[12px] font-semibold uppercase tracking-[.18em] text-[var(--accent)]";
   const dagen = WEEK.map((dag) => tijden.find((t) => t.dag === dag)).filter((t) => t !== undefined);
+  const nu = useNu();
+  const vandaag = nu && new Intl.DateTimeFormat("nl-NL", { timeZone: "Europe/Amsterdam", weekday: "long" }).format(nu);
+  // Upcoming extra closed days, e.g. "do 25 dec". Noon UTC keeps the date stable in Dutch time.
+  const kort = new Intl.DateTimeFormat("nl-NL", { timeZone: "Europe/Amsterdam", weekday: "short", day: "numeric", month: "short" });
+  const extraDicht = nu ? dicht.filter((d) => d >= datumNl(nu)).sort().slice(0, 4).map((d) => kort.format(new Date(`${d}T12:00:00Z`))) : [];
   return (
     <section aria-label="Openingstijden en route" className="border-t border-[var(--line)]">
       <div className="mx-auto grid max-w-[1200px] gap-12 px-5 py-[12svh] sm:px-8 md:grid-cols-2">
         <div id="tijden" className="scroll-mt-24">
           <div className="flex flex-wrap items-center gap-4">
             <h2 className={kop}>Openingstijden</h2>
-            <OpenBadge tijden={tijden} />
+            <OpenBadge tijden={tijden} dicht={dicht} />
           </div>
           {dagen.length ? (
             <dl className="mt-5 grid max-w-sm grid-cols-[auto_1fr] gap-x-8 gap-y-2 text-lg">
               {dagen.map((t) => (
-                <div key={t.dag} className="contents">
-                  <dt className="capitalize">{t.dag}</dt>
-                  <dd className="tabular-nums text-[var(--soft)]">{t.gesloten ? "Gesloten" : `${t.open} – ${t.dicht}`}</dd>
+                <div key={t.dag} className={`contents ${t.dag === vandaag ? "text-[var(--accent)]" : ""}`}>
+                  <dt className="capitalize">{t.dag}{t.dag === vandaag && <span className="ml-2 text-[12px] font-semibold uppercase tracking-[.14em]">vandaag</span>}</dt>
+                  <dd className={`tabular-nums ${t.dag === vandaag ? "" : "text-[var(--soft)]"}`}>{t.gesloten ? "Gesloten" : `${t.open} – ${t.dicht}`}</dd>
                 </div>
               ))}
             </dl>
           ) : (
             <p className="mt-5 text-lg text-[var(--soft)]">Bel ons voor de actuele openingstijden.</p>
           )}
+          {extraDicht.length > 0 && <p className="mt-4 text-pretty">Extra gesloten: {extraDicht.join(", ")}.</p>}
+          <h2 className={`${kop} mt-12`}>Goed om te weten</h2>
+          <ul className="mt-5 grid gap-2 text-lg">
+            {goedOmTeWeten.map((r) => <li key={r} className="text-pretty">{r}</li>)}
+            <li className="text-pretty">Allergieën? Vraag het ons, we helpen je graag.</li>
+          </ul>
           <h2 className={`${kop} mt-12`}>Contact</h2>
           <address className="mt-5 grid gap-2 text-lg not-italic">
             <span className="whitespace-pre-line">{adres}</span>
             <a className="inline-flex min-h-11 items-center self-start underline-offset-4 hover:underline" href={tel(telefoon)}>{telefoon}</a>
           </address>
         </div>
-        <div id="contact" className="scroll-mt-24">
+        <div id="route" className="scroll-mt-24">
           <h2 className={kop}>Route</h2>
           {/* Static image stitched once from OpenStreetMap tiles: no embed, so no cookies and no consent banner. */}
           <a href={ROUTE} target="_blank" rel="noopener noreferrer" className="mt-5 block overflow-hidden rounded-3xl border border-[var(--line)]">
             {/* eslint-disable-next-line @next/next/no-img-element -- static file, already sized */}
             <img src="/kaart.webp" alt="Kaart: Pommies in winkelcentrum Koningshoek, Maassluis" width={1200} height={900} loading="lazy" className="aspect-[4/3] w-full object-cover" />
           </a>
+          <p className="mt-4 text-pretty text-lg">{routeTip ?? "In winkelcentrum Koningshoek, Maassluis."}</p>
           <p className="mt-2 text-xs text-[var(--soft)]">Kaart © <a className="underline" href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-bijdragers</p>
           <a href={ROUTE} target="_blank" rel="noopener noreferrer" className={`${KNOP} mt-6 border-[1.5px] border-[var(--accent)] text-[var(--accent)]`}>
             Plan je route <Pijl />
@@ -591,7 +644,7 @@ function Info({ telefoon, adres, tijden }: { telefoon: string; adres: string; ti
           animate={{ x: ["0%", "-50%"] }} transition={{ duration: 28, ease: "linear", repeat: Infinity }}>
           {Array.from({ length: 6 }, (_, i) => (
             <span key={i} className="flex items-center gap-12">
-              Friet · Burgers · Shakes
+              Friet · Burgers · Kip · Combi deals
               <svg viewBox="0 0 40 44" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" className="h-[.55em] w-auto text-[var(--accent)]"><path d={zigzag(0)} /></svg>
             </span>
           ))}

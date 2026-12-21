@@ -39,7 +39,9 @@ The website and the TV menus for Snackbar Pommies, Koningshoek 92295, 3144 BA Ma
 - Announcements: a "mededeling" shows as a bar at the top of the site and as "Let op" on the TVs. An "actie" shows as a block.
 - Sold-out products are struck through on the site and the TVs.
 - Category names and product names are onesix's. New onesix categories do not appear on the TVs automatically.
-- Not decided: holidays in the open/closed badge; a separate mobile hero video.
+- Extra closed dates (holidays) are set in Studio and override the weekly hours in the badge.
+- The hero video is stock footage by choice (HANDOFF decision 6). Keep it until the owner supplies own footage.
+- Not decided: a separate, smaller mobile hero video (needs ffmpeg).
 
 ## Brand Commitments
 
@@ -51,7 +53,8 @@ The website and the TV menus for Snackbar Pommies, Koningshoek 92295, 3144 BA Ma
 
 - Own photos of the shop and the food exist. Some are in Sanity (hero photos and atmosphere photos, settings document).
 - Product photos come from onesix (`img.onesix.co`).
-- No reviews, ratings, press or testimonials are confirmed. Do not invent them.
+- Pommies was once named the best friterie of Zuid-Holland ("De beste friterie van Zuid-Holland", the hero headline). Confirmed by Ismail on 21-12-2026; source and year not on file.
+- No reviews, ratings or testimonials are confirmed. Do not invent them.
 
 ## Product Principles
 
