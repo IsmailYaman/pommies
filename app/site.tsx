@@ -43,7 +43,8 @@ export function Site({ data }: { data: SiteData }) {
         className="min-h-screen bg-[var(--bg)] pb-[calc(4rem+env(safe-area-inset-bottom))] font-[family-name:var(--font-sans)] text-[var(--ink)] antialiased md:pb-0">
         <Nav bestelUrl={info.bestelUrl} />
         <main id="top">
-          <Hero kop={info.kop} telefoon={info.telefoon} bestelUrl={info.bestelUrl} tijden={info.tijden} fotos={s.heroFotos ?? []} reduce={reduce} />
+          <Hero kop={info.kop} telefoon={info.telefoon} bestelUrl={info.bestelUrl} tijden={info.tijden} fotos={s.heroFotos ?? []} reduce={reduce}
+            video={s.heroVideo ?? "/hero.mp4"} poster={s.heroPoster ? `${s.heroPoster}?w=1920&fit=max&auto=format` : "/hero-poster.jpg"} />
           <Snel telefoon={info.telefoon} tijden={info.tijden} />
           <Statement tekst={info.intro} />
           <div className="mx-auto max-w-[1440px] px-5 sm:px-8"><Band reduce={reduce} /></div>
@@ -188,7 +189,9 @@ function Nav({ bestelUrl }: { bestelUrl: string }) {
   );
 }
 
-function Hero({ kop, telefoon, bestelUrl, tijden, fotos, reduce }: { kop: string; telefoon: string; bestelUrl: string; tijden: Tijd[]; fotos: Foto[]; reduce: boolean }) {
+function Hero({ kop, telefoon, bestelUrl, tijden, fotos, reduce, video, poster }: {
+  kop: string; telefoon: string; bestelUrl: string; tijden: Tijd[]; fotos: Foto[]; reduce: boolean; video: string; poster: string;
+}) {
   const ref = useRef<HTMLElement>(null);
   // Scroll story (video shrinks into a card, headline moves up) only on tablet and up: on a phone it would
   // cost a whole extra screen of scrolling before the menu.
@@ -201,14 +204,15 @@ function Hero({ kop, telefoon, bestelUrl, tijden, fotos, reduce }: { kop: string
         {/* Keyed on `verhaal`: Motion runs these opacities as accelerated scroll animations that keep the ranges
             from their first render, so the layers must remount when the media query flips after hydration. */}
         <HeroLagen key={String(verhaal)} s={scrollYProgress} verhaal={verhaal} reduce={reduce}
-          kop={kop} telefoon={telefoon} bestelUrl={bestelUrl} tijden={tijden} fotos={fotos} />
+          kop={kop} telefoon={telefoon} bestelUrl={bestelUrl} tijden={tijden} fotos={fotos} video={video} poster={poster} />
       </div>
     </section>
   );
 }
 
-function HeroLagen({ s, verhaal, reduce, kop, telefoon, bestelUrl, tijden, fotos }: {
+function HeroLagen({ s, verhaal, reduce, kop, telefoon, bestelUrl, tijden, fotos, video, poster }: {
   s: MotionValue<number>; verhaal: boolean; reduce: boolean; kop: string; telefoon: string; bestelUrl: string; tijden: Tijd[]; fotos: Foto[];
+  video: string; poster: string;
 }) {
   // The card is small by 0.55, so the two side photos (0.3–0.75) fly in around it. A spring on top of the scroll
   // position gives the movement some follow-through instead of being glued to the wheel.
@@ -222,10 +226,10 @@ function HeroLagen({ s, verhaal, reduce, kop, telefoon, bestelUrl, tijden, fotos
     <>
     <motion.div style={{ scale, borderRadius: radius }} className="absolute inset-0 overflow-hidden will-change-transform">
       {reduce ? (
-        // eslint-disable-next-line @next/next/no-img-element -- static poster, same file as the video poster
-        <img src="/hero-poster.jpg" alt="" className="h-full w-full object-cover" />
+        // eslint-disable-next-line @next/next/no-img-element -- still image, same as the video poster
+        <img src={poster} alt="" className="h-full w-full object-cover" />
       ) : (
-        <video src="/hero.mp4" poster="/hero-poster.jpg" autoPlay muted loop playsInline preload="auto" aria-hidden className="h-full w-full object-cover" />
+        <video src={video} poster={poster} autoPlay muted loop playsInline preload="auto" aria-hidden className="h-full w-full object-cover" />
       )}
       <motion.div style={{ opacity: waas }} className="absolute inset-0 bg-gradient-to-t from-[var(--bg)] via-black/30 to-black/45" />
     </motion.div>

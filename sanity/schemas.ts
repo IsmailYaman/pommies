@@ -4,6 +4,7 @@ import { CaseIcon } from "@sanity/icons/Case";
 import { CogIcon } from "@sanity/icons/Cog";
 import { DesktopIcon } from "@sanity/icons/Desktop";
 import { MenuIcon } from "@sanity/icons/Menu";
+import { apiVersion } from "./env";
 
 const DAGEN = ["maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag", "zondag"];
 const TIJD = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -17,7 +18,7 @@ export const settings = defineType({
   groups: [
     { name: "algemeen", title: "Algemeen", default: true },
     { name: "tijden", title: "Openingstijden" },
-    { name: "fotos", title: "Sfeerfoto's" },
+    { name: "fotos", title: "Foto's en video" },
     { name: "werken", title: "Werken bij" },
   ],
   fields: [
@@ -70,6 +71,27 @@ export const settings = defineType({
           },
         }),
       ],
+    }),
+    defineField({
+      name: "heroVideo",
+      title: "Openingsvideo",
+      group: "fotos",
+      description: "Korte loop zonder geluid bovenaan de site: mp4, liggend, ±8 seconden, max. 8 MB. Elke bezoeker downloadt hem, dus houd hem klein. Leeg = de standaardvideo.",
+      type: "file",
+      options: { accept: "video/mp4,video/webm" },
+      // shortcut: size is checked after upload (Sanity has no pre-upload limit); bandwidth is why it matters.
+      validation: (r) => r.custom(async (v: { asset?: { _ref?: string } } | undefined, ctx) => {
+        if (!v?.asset?._ref) return true;
+        const size = await ctx.getClient({ apiVersion }).fetch<number | null>(`*[_id == $id][0].size`, { id: v.asset._ref });
+        return size && size > 8_000_000 ? `Deze video is ${(size / 1e6).toFixed(1)} MB. Maak hem kleiner dan 8 MB, bijv. korter of in 720p.` : true;
+      }),
+    }),
+    defineField({
+      name: "heroPoster",
+      title: "Stilstaand beeld van de video",
+      group: "fotos",
+      description: "Te zien tot de video geladen is, en bij bezoekers die 'minder beweging' aan hebben. Neem een frame uit de video. Leeg = het standaardbeeld.",
+      type: "image",
     }),
     defineField({
       name: "heroFotos",

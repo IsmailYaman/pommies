@@ -72,7 +72,7 @@ Stap 1 en 2 zijn klaar.
 - Studio op `/studio` met: Instellingen (singleton: kop, intro, telefoon, adres, bestellink, openingstijden), Actiebanners, Tv's (nummer + categorieën), Menu (alleen lezen).
 - Menu-sync: `lib/onesix/parse.ts` leest de HTML, `lib/onesix/sync.ts` schrijft alleen gewijzigde categorieën naar Sanity (`menuCategorie`, id `onesix-<id>`). Gaat er iets mis, dan wordt er niets geschreven en blijft het laatste menu staan. Cron: `/api/cron/menu` elke 5 min (`vercel.json`), beveiligd met `CRON_SECRET`. Na een wijziging volgt `revalidateTag("menu")`. Fout = `[menu-sync] failed` in de Vercel-logs.
 - Uitverkochte producten hebben in onesix geen prijs. Op de tv tonen we dus naam doorgestreept, zonder prijs.
-- Afwijking van besluit 6: geen stockvideo maar zijn eigen video van onesix (grill en burgers), de eerste 8 seconden zonder hercodering (4,5 MB) met poster, in `public/`. Niet in Sanity, want Sanity raadt video daar af vanwege bandbreedte.
+- Afwijking van besluit 6: geen stockvideo maar zijn eigen video van onesix (grill en burgers), de eerste 8 seconden zonder hercodering (4,5 MB) met poster, in `public/`. Sinds 21-12-2026 staan de video en het stilstaande beeld in Sanity (zie hieronder); de bestanden in `public/` zijn de reserve als die velden leeg zijn.
 - Tests: `npm test` (parser, sync, open/gesloten). Lokaal draaien op poort 3010: `npx next dev -p 3010` (3000 is bezet).
 
 Stap 3 is klaar (19-12-2026): one-pager in `app/site.tsx` in de filmstijl. Bevat video-hero met logo, bestelknop en bellen, introzin, actiebanners, menu met snelkoppelingen per categorie (uitverkocht = doorgestreept), openingstijden met "nu open", contact en route. De pagina leest Sanity via `sanity/fetch.ts` (`use cache`, 1 minuut, tag `menu`). Accentkleur is het goud van het logo (`#dfb57a`). De kaart is een statische afbeelding van OpenStreetMap (`public/kaart.webp`), dus geen embed en geen cookiebanner. Het adres Koningshoek 92295 klopt: OSM toont dat nummer.
@@ -99,7 +99,8 @@ UI-audit (21-12-2026, branch `ui-audit`):
 - Onder de hero staat een strook met open/gesloten en een link naar de openingstijden. Sfeerfoto's staan nu na het menu, en de tijden en route vóór Werken bij.
 - Menu: op mobiel blijft een rij categorieën bovenaan staan terwijl je scrolt. Producten staan direct in beeld, zonder animatie per item.
 - JSON-LD `Restaurant` (`lib/jsonld.ts`) met de tijden uit Sanity, zodat Google ze toont.
-- Hero op desktop: twee foto's vliegen links en rechts naast de video in. Ze staan in Studio onder Instellingen, tab "Sfeerfoto's", veld "Foto's in de openingsvideo" (max. 2). Op de telefoon zie je ze niet.
+- Hero op desktop: twee foto's vliegen links en rechts naast de video in. Ze staan in Studio onder Instellingen, tab "Foto's en video", veld "Foto's in de openingsvideo" (max. 2). Op de telefoon zie je ze niet.
+- Openingsvideo en stilstaand beeld: in Studio onder Instellingen, tab "Foto's en video". Ze worden via de Sanity-CDN geserveerd. Een video boven de 8 MB geeft een validatiefout, omdat elke bezoeker hem downloadt; korte clips zijn volgens Sanity prima, lange video hoort bij Mux. Leeg = de bestanden in `public/`.
 - Nog open: een mobiele versie van de hero-video (±1,5 MB). Daarvoor is ffmpeg nodig.
 
 Volgende stap: demo bij de klant, daarna Pro en de DNS.

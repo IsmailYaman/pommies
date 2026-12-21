@@ -16,7 +16,7 @@ export type Foto = {
 export type Vacature = { _id: string; titel: string; soort?: string; tekst?: string };
 export type Settings = {
   kop?: string; intro?: string; telefoon?: string; adres?: string; bestelUrl?: string; openingstijden?: Tijd[];
-  heroFotos?: Foto[]; sfeerfotos?: Foto[]; werkenBij?: string; sollicitatieMail?: string;
+  heroVideo?: string; heroPoster?: string; heroFotos?: Foto[]; sfeerfotos?: Foto[]; werkenBij?: string; sollicitatieMail?: string;
 };
 export type Site = { settings: Settings | null; acties: Actie[]; menu: Categorie[]; vacatures: Vacature[] };
 
@@ -34,6 +34,7 @@ export async function getSite(): Promise<Site> {
   return client.fetch(`{
     "settings": *[_id == "settings"][0] {
       kop, intro, telefoon, adres, bestelUrl, openingstijden[] { dag, gesloten, open, dicht }, werkenBij, sollicitatieMail,
+      "heroVideo": heroVideo.asset->url, "heroPoster": heroPoster.asset->url,
       "heroFotos": heroFotos[defined(asset)] { ${FOTO} },
       "sfeerfotos": sfeerfotos[defined(asset)] { ${FOTO} }
     },
