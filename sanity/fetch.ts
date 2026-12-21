@@ -7,7 +7,8 @@ const client = createClient({ projectId, dataset, apiVersion, useCdn: true });
 
 export type Product = { _key: string; naam: string; prijsCenten?: number; uitverkocht: boolean; afbeelding?: string };
 export type Categorie = { _id: string; naam: string; producten: Product[] };
-export type Actie = { _id: string; titel: string; tekst?: string; afbeelding?: string };
+/** soort: "mededeling" = bar at the top of the site, anything else (incl. older docs without it) = block above the menu. */
+export type Actie = { _id: string; soort?: string; titel: string; tekst?: string; afbeelding?: string };
 /** A Sanity image (asset ref + crop/hotspot) as @sanity/image-url expects it, plus its alt text and pixel size. */
 export type Foto = {
   _key: string; alt?: string; asset: { _ref: string };
@@ -24,7 +25,7 @@ const FOTO = `_key, alt, asset, crop, hotspot, "breedte": asset->metadata.dimens
 
 const actief = (waar: "website" | "tv") =>
   `*[_type == "actie" && "${waar}" in toonOp && (!defined(tot) || dateTime(tot + "T23:59:59Z") >= now())]
-    | order(_createdAt desc) { _id, titel, tekst, "afbeelding": afbeelding.asset->url }`;
+    | order(_createdAt desc) { _id, soort, titel, tekst, "afbeelding": afbeelding.asset->url }`;
 
 /** Everything the one-pager needs. Studio edits show up within about a minute; a menu sync revalidates the "menu" tag. */
 export async function getSite(): Promise<Site> {

@@ -153,9 +153,26 @@ export const actie = defineType({
   type: "document",
   icon: BellIcon,
   fields: [
+    defineField({
+      name: "soort",
+      title: "Soort",
+      type: "string",
+      options: {
+        list: [
+          { title: "Mededeling: balk helemaal bovenaan de site (bijv. 'Dicht met kerst')", value: "mededeling" },
+          { title: "Actie: blok boven het menu, met foto", value: "actie" },
+        ],
+        layout: "radio",
+      },
+      initialValue: "mededeling",
+      validation: (r) => r.required(),
+    }),
     defineField({ name: "titel", type: "string", validation: (r) => r.required().max(60) }),
     defineField({ name: "tekst", type: "text", rows: 2 }),
-    defineField({ name: "afbeelding", type: "image", options: { hotspot: true } }),
+    defineField({
+      name: "afbeelding", type: "image", options: { hotspot: true },
+      description: "Alleen bij een actie.", hidden: ({ document }) => document?.soort === "mededeling",
+    }),
     defineField({
       name: "toonOp",
       title: "Tonen op",
@@ -166,6 +183,7 @@ export const actie = defineType({
     }),
     defineField({ name: "tot", title: "Tonen tot en met", type: "date", description: "Leeg = blijft staan" }),
   ],
+  preview: { select: { title: "titel", subtitle: "soort" } },
 });
 
 export const tv = defineType({

@@ -36,19 +36,21 @@ export function Site({ data }: { data: SiteData }) {
     bestelUrl: s.bestelUrl ?? "https://online.byonesix.com/pommies",
     tijden: s.openingstijden ?? [],
   };
+  const mededeling = data.acties.find((a) => a.soort === "mededeling"); // newest one; one bar is enough
+  const blokken = data.acties.filter((a) => a.soort !== "mededeling");
   return (
     <MotionConfig reducedMotion="user">
       {!reduce && <ReactLenis root options={{ lerp: 0.09, anchors: true }} />}
       <div style={{ "--bg": "#0f0d08", "--ink": "#f6eedc", "--soft": "rgba(246,238,220,.72)", "--line": "rgba(246,238,220,.16)", "--accent": "#dfb57a" } as CSSProperties}
         className="min-h-screen bg-[var(--bg)] pb-[calc(4rem+env(safe-area-inset-bottom))] font-[family-name:var(--font-sans)] text-[var(--ink)] antialiased md:pb-0">
-        <Nav bestelUrl={info.bestelUrl} />
+        <Nav bestelUrl={info.bestelUrl} mededeling={mededeling} />
         <main id="top">
           <Hero kop={info.kop} telefoon={info.telefoon} bestelUrl={info.bestelUrl} tijden={info.tijden} fotos={s.heroFotos ?? []} reduce={reduce}
             video={s.heroVideo ?? "/hero.mp4"} poster={s.heroPoster ? `${s.heroPoster}?w=1920&fit=max&auto=format` : "/hero-poster.jpg"} />
           <Snel telefoon={info.telefoon} tijden={info.tijden} />
           <Statement tekst={info.intro} />
           <div className="mx-auto max-w-[1440px] px-5 sm:px-8"><Band reduce={reduce} /></div>
-          {data.acties.length > 0 && <Acties acties={data.acties} />}
+          {blokken.length > 0 && <Acties acties={blokken} />}
           <Kaart menu={data.menu} bestelUrl={info.bestelUrl} reduce={reduce} />
           <Sfeer fotos={s.sfeerfotos ?? []} reduce={reduce} />
           <Info {...info} />
@@ -169,12 +171,23 @@ function Snel({ telefoon, tijden }: { telefoon: string; tijden: Tijd[] }) {
   );
 }
 
-function Nav({ bestelUrl }: { bestelUrl: string }) {
+function Nav({ bestelUrl, mededeling }: { bestelUrl: string; mededeling?: SiteData["acties"][number] }) {
   const { scrollY } = useScroll();
   const [solid, setSolid] = useState(false);
   useMotionValueEvent(scrollY, "change", (y) => setSolid(y > 40));
   return (
     <header className={`fixed inset-x-0 top-0 z-30 transition-colors duration-500 ${solid ? "bg-[var(--bg)]/80 backdrop-blur-md" : ""}`}>
+      {/* Announcement bar ("Dicht met kerst"): visible on arrival, folds away once you scroll so it never covers content. */}
+      {mededeling && (
+        <div aria-hidden={solid} className={`grid transition-[grid-template-rows] duration-500 ${solid ? "grid-rows-[0fr]" : "grid-rows-[1fr]"}`}>
+          <div className="overflow-hidden">
+            <p className="bg-[var(--accent)] px-4 py-2.5 text-center text-sm leading-snug text-black">
+              <strong className="font-semibold uppercase tracking-[.12em]">{mededeling.titel}</strong>
+              {mededeling.tekst && <> · {mededeling.tekst}</>}
+            </p>
+          </div>
+        </div>
+      )}
       <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-6 px-4 sm:px-7">
         <a href="#top" aria-label="Pommies, naar boven"><Logo className="h-8 sm:h-9" /></a>
         <nav aria-label="Hoofdmenu" className="ml-auto hidden gap-8 text-[13px] font-semibold uppercase tracking-[.14em] md:flex">
@@ -420,7 +433,7 @@ function WerkenBij({ tekst, vacatures, mail, telefoon }: { tekst: string; vacatu
 
 function Acties({ acties }: { acties: SiteData["acties"] }) {
   return (
-    <section aria-label="Acties" className="mx-auto grid max-w-[1200px] gap-6 px-5 pt-[10svh] sm:px-8 md:grid-cols-2">
+    <section aria-label="Acties" className={`mx-auto grid max-w-[1200px] gap-6 px-5 pt-[10svh] sm:px-8 ${acties.length > 1 ? "md:grid-cols-2" : ""}`}>
       {acties.map((a) => (
         <motion.article key={a._id} initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-60px" }}
           transition={{ duration: 0.9, ease: EASE }} className="overflow-hidden rounded-3xl border border-[var(--accent)]">

@@ -67,7 +67,7 @@ async function Bord({ params }: { params: PageProps<"/tv/[n]">["params"] }) {
 
       {actie && (
         <footer className="flex h-[10vh] shrink-0 items-center gap-[2vw] rounded-[2vh] bg-[#dfb57a] px-[2.5vw] text-[#0f0d08]">
-          <span className="text-[2.2vh] font-semibold uppercase tracking-[.18em]">Actie</span>
+          <span className="text-[2.2vh] font-semibold uppercase tracking-[.18em]">{actie.soort === "mededeling" ? "Let op" : "Actie"}</span>
           <span className="font-[family-name:var(--font-kop)] text-[4.4vh] uppercase leading-none">{actie.titel}</span>
           {actie.tekst && <span className="truncate text-[2.8vh]">{actie.tekst}</span>}
         </footer>
