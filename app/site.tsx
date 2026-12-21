@@ -269,6 +269,8 @@ function ZijFoto({ foto, p, links }: { foto: Foto; p: MotionValue<number>; links
       {/* eslint-disable-next-line @next/next/no-img-element -- Sanity CDN crops and resizes */}
       <img src={fotoUrl.image(bron(foto)).width(700).height(933).fit("crop").auto("format").url()} alt={foto.alt ?? ""}
         width={700} height={933} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+      {/* Same darkening as the video card, so the photos don't pop out brighter than the background. */}
+      <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/30 to-black/40" />
     </motion.div>
   );
 }
