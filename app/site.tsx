@@ -3,7 +3,7 @@
 // One-pager in the dark "film" style (from klantenwerving-yamotion's film-site.tsx): everything follows the scroll
 // position; only the logo intro and the marquee move by themselves. With "reduce motion" the video is a still image.
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { MotionConfig, motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react";
+import { MotionConfig, easeInOut, easeOut, motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from "motion/react";
 import { ReactLenis, useLenis } from "lenis/react";
 import { createImageUrlBuilder, type SanityImageSource } from "@sanity/image-url";
 import "lenis/dist/lenis.css";
@@ -190,7 +190,7 @@ function Nav({ bestelUrl }: { bestelUrl: string }) {
 
 function Hero({ kop, telefoon, bestelUrl, tijden, fotos, reduce }: { kop: string; telefoon: string; bestelUrl: string; tijden: Tijd[]; fotos: Foto[]; reduce: boolean }) {
   const ref = useRef<HTMLElement>(null);
-  // Scroll story (video shrinks into a card, headline slides away) only on tablet and up: on a phone it would
+  // Scroll story (video shrinks into a card, headline moves up) only on tablet and up: on a phone it would
   // cost a whole extra screen of scrolling before the menu.
   const verhaal = useMedia("(min-width: 768px)") && !reduce;
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
@@ -210,12 +210,13 @@ function Hero({ kop, telefoon, bestelUrl, tijden, fotos, reduce }: { kop: string
 function HeroLagen({ s, verhaal, reduce, kop, telefoon, bestelUrl, tijden, fotos }: {
   s: MotionValue<number>; verhaal: boolean; reduce: boolean; kop: string; telefoon: string; bestelUrl: string; tijden: Tijd[]; fotos: Foto[];
 }) {
-  // The card is small by 0.55, so the two side photos (0.3–0.75) fly in around it.
-  const scale = useTransform(s, [0, 0.55], [1, verhaal ? 0.62 : 1]);
-  const radius = useTransform(s, [0, 0.55], [0, verhaal ? 28 : 0]);
-  const kopY = useTransform(s, [0, 0.4], ["0vh", verhaal ? "-14vh" : "0vh"]);
-  const kopOp = useTransform(s, [0.05, 0.35], [1, verhaal ? 0 : 1]);
-  const waas = useTransform(s, [0.1, 0.6], [1, verhaal ? 0.35 : 1]);
+  // The card is small by 0.55, so the two side photos (0.3–0.75) fly in around it. A spring on top of the scroll
+  // position gives the movement some follow-through instead of being glued to the wheel.
+  const zacht = useSpring(s, { stiffness: 110, damping: 26, mass: 0.6 });
+  const scale = useTransform(zacht, [0, 0.55], [1, verhaal ? 0.62 : 1], { ease: easeInOut });
+  const radius = useTransform(zacht, [0, 0.55], [0, verhaal ? 28 : 0], { ease: easeInOut });
+  const kopY = useTransform(zacht, [0, 0.4], ["0vh", verhaal ? "-14vh" : "0vh"], { ease: easeInOut });
+  const waas = useTransform(s, [0.1, 0.6], [1, verhaal ? 0.8 : 1]); // stays darkish: the headline stays on the card
 
   return (
     <>
@@ -230,9 +231,9 @@ function HeroLagen({ s, verhaal, reduce, kop, telefoon, bestelUrl, tijden, fotos
     </motion.div>
 
     {/* Above the card, below the text. Phones and reduced motion skip them: the Sfeer strip shows the same photos. */}
-    {verhaal && fotos.map((f, i) => <ZijFoto key={f._key} foto={f} p={s} links={i === 0} />)}
+    {verhaal && fotos.map((f, i) => <ZijFoto key={f._key} foto={f} p={zacht} links={i === 0} />)}
 
-    <motion.div style={{ y: kopY, opacity: kopOp }} className="absolute inset-x-0 bottom-0 mx-auto max-w-[1440px] px-4 pb-[9svh] sm:px-7">
+    <motion.div style={{ y: kopY }} className="absolute inset-x-0 bottom-0 mx-auto max-w-[1440px] px-4 pb-[9svh] sm:px-7">
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, ease: EASE, delay: 0.15 }}
         className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3">
         <OpenBadge tijden={tijden} />
@@ -258,8 +259,9 @@ function HeroLagen({ s, verhaal, reduce, kop, telefoon, bestelUrl, tijden, fotos
 
 /** Sfeerfoto that flies in from the side (left or right) while the hero video shrinks into a card. */
 function ZijFoto({ foto, p, links }: { foto: Foto; p: MotionValue<number>; links: boolean }) {
-  const x = useTransform(p, [0.3, 0.75], [links ? "-60vw" : "60vw", "0vw"]);
-  const rotate = useTransform(p, [0.3, 0.75], links ? [-14, -5] : [14, 6]);
+  // Ease out: fast entry, soft landing next to the card.
+  const x = useTransform(p, [0.3, 0.75], [links ? "-60vw" : "60vw", "0vw"], { ease: easeOut });
+  const rotate = useTransform(p, [0.3, 0.75], links ? [-14, -5] : [14, 6], { ease: easeOut });
   const opacity = useTransform(p, [0.3, 0.55], [0, 1]);
   return (
     <motion.div style={{ x, rotate, opacity }}
