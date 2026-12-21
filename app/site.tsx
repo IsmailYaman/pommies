@@ -43,7 +43,7 @@ export function Site({ data }: { data: SiteData }) {
         className="min-h-screen bg-[var(--bg)] pb-[calc(4rem+env(safe-area-inset-bottom))] font-[family-name:var(--font-sans)] text-[var(--ink)] antialiased md:pb-0">
         <Nav bestelUrl={info.bestelUrl} />
         <main id="top">
-          <Hero kop={info.kop} telefoon={info.telefoon} bestelUrl={info.bestelUrl} tijden={info.tijden} reduce={reduce} />
+          <Hero kop={info.kop} telefoon={info.telefoon} bestelUrl={info.bestelUrl} tijden={info.tijden} fotos={(s.sfeerfotos ?? []).slice(0, 2)} reduce={reduce} />
           <Snel telefoon={info.telefoon} tijden={info.tijden} />
           <Statement tekst={info.intro} />
           <div className="mx-auto max-w-[1440px] px-5 sm:px-8"><Band reduce={reduce} /></div>
@@ -188,53 +188,86 @@ function Nav({ bestelUrl }: { bestelUrl: string }) {
   );
 }
 
-function Hero({ kop, telefoon, bestelUrl, tijden, reduce }: { kop: string; telefoon: string; bestelUrl: string; tijden: Tijd[]; reduce: boolean }) {
+function Hero({ kop, telefoon, bestelUrl, tijden, fotos, reduce }: { kop: string; telefoon: string; bestelUrl: string; tijden: Tijd[]; fotos: Foto[]; reduce: boolean }) {
   const ref = useRef<HTMLElement>(null);
   // Scroll story (video shrinks into a card, headline slides away) only on tablet and up: on a phone it would
   // cost a whole extra screen of scrolling before the menu.
   const verhaal = useMedia("(min-width: 768px)") && !reduce;
-  const { scrollYProgress: s } = useScroll({ target: ref, offset: ["start start", "end end"] });
-  const scale = useTransform(s, [0, 0.7], [1, verhaal ? 0.62 : 1]);
-  const radius = useTransform(s, [0, 0.7], [0, verhaal ? 28 : 0]);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
+
+  return (
+    <section ref={ref} aria-label="Welkom" className={verhaal ? "relative h-[280svh]" : "relative"}>
+      <div className="sticky top-0 h-svh overflow-hidden">
+        {/* Keyed on `verhaal`: Motion runs these opacities as accelerated scroll animations that keep the ranges
+            from their first render, so the layers must remount when the media query flips after hydration. */}
+        <HeroLagen key={String(verhaal)} s={scrollYProgress} verhaal={verhaal} reduce={reduce}
+          kop={kop} telefoon={telefoon} bestelUrl={bestelUrl} tijden={tijden} fotos={fotos} />
+      </div>
+    </section>
+  );
+}
+
+function HeroLagen({ s, verhaal, reduce, kop, telefoon, bestelUrl, tijden, fotos }: {
+  s: MotionValue<number>; verhaal: boolean; reduce: boolean; kop: string; telefoon: string; bestelUrl: string; tijden: Tijd[]; fotos: Foto[];
+}) {
+  // The card is small by 0.55, so the two side photos (0.3–0.75) fly in around it.
+  const scale = useTransform(s, [0, 0.55], [1, verhaal ? 0.62 : 1]);
+  const radius = useTransform(s, [0, 0.55], [0, verhaal ? 28 : 0]);
   const kopY = useTransform(s, [0, 0.4], ["0vh", verhaal ? "-14vh" : "0vh"]);
   const kopOp = useTransform(s, [0.05, 0.35], [1, verhaal ? 0 : 1]);
   const waas = useTransform(s, [0.1, 0.6], [1, verhaal ? 0.35 : 1]);
 
   return (
-    <section ref={ref} aria-label="Welkom" className={verhaal ? "relative h-[200svh]" : "relative"}>
-      <div className="sticky top-0 h-svh overflow-hidden">
-        <motion.div style={{ scale, borderRadius: radius }} className="absolute inset-0 overflow-hidden will-change-transform">
-          {reduce ? (
-            // eslint-disable-next-line @next/next/no-img-element -- static poster, same file as the video poster
-            <img src="/hero-poster.jpg" alt="" className="h-full w-full object-cover" />
-          ) : (
-            <video src="/hero.mp4" poster="/hero-poster.jpg" autoPlay muted loop playsInline preload="auto" aria-hidden className="h-full w-full object-cover" />
-          )}
-          <motion.div style={{ opacity: waas }} className="absolute inset-0 bg-gradient-to-t from-[var(--bg)] via-black/30 to-black/45" />
-        </motion.div>
+    <>
+    <motion.div style={{ scale, borderRadius: radius }} className="absolute inset-0 overflow-hidden will-change-transform">
+      {reduce ? (
+        // eslint-disable-next-line @next/next/no-img-element -- static poster, same file as the video poster
+        <img src="/hero-poster.jpg" alt="" className="h-full w-full object-cover" />
+      ) : (
+        <video src="/hero.mp4" poster="/hero-poster.jpg" autoPlay muted loop playsInline preload="auto" aria-hidden className="h-full w-full object-cover" />
+      )}
+      <motion.div style={{ opacity: waas }} className="absolute inset-0 bg-gradient-to-t from-[var(--bg)] via-black/30 to-black/45" />
+    </motion.div>
 
-        <motion.div style={{ y: kopY, opacity: kopOp }} className="absolute inset-x-0 bottom-0 mx-auto max-w-[1440px] px-4 pb-[9svh] sm:px-7">
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, ease: EASE, delay: 0.15 }}
-            className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3">
-            <OpenBadge tijden={tijden} />
-            <p className="text-[12px] font-semibold uppercase tracking-[.18em] text-[var(--accent)] sm:text-sm">Snackbar · Maassluis</p>
-          </motion.div>
-          {/* Logo is the name; it wipes in from left to right like handwriting. */}
-          <h1>
-            <motion.span className="block w-[min(88vw,760px)]" initial={{ clipPath: "inset(0 100% 0 0)" }} animate={{ clipPath: "inset(0 0% 0 0)" }}
-              transition={{ duration: 1.6, ease: EASE, delay: 0.3 }}>
-              <Logo className="h-auto w-full" />
-            </motion.span>
-            <span className="mt-4 block font-[family-name:var(--font-kop)] text-[clamp(1.8rem,4.6vw,3.6rem)] uppercase leading-[1]">{kop}</span>
-          </h1>
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, ease: EASE, delay: 0.9 }}
-            className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
-            <Bestel url={bestelUrl} className="bg-[var(--accent)] text-black" />
-            <a href={tel(telefoon)} className={`${KNOP} border-[1.5px] border-[var(--ink)]/40 bg-black/30 backdrop-blur-sm hover:border-[var(--ink)]`}>Bel {telefoon}</a>
-          </motion.div>
-        </motion.div>
-      </div>
-    </section>
+    {/* Above the card, below the text. Phones and reduced motion skip them: the Sfeer strip shows the same photos. */}
+    {verhaal && fotos.map((f, i) => <ZijFoto key={f._key} foto={f} p={s} links={i === 0} />)}
+
+    <motion.div style={{ y: kopY, opacity: kopOp }} className="absolute inset-x-0 bottom-0 mx-auto max-w-[1440px] px-4 pb-[9svh] sm:px-7">
+      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, ease: EASE, delay: 0.15 }}
+        className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3">
+        <OpenBadge tijden={tijden} />
+        <p className="text-[12px] font-semibold uppercase tracking-[.18em] text-[var(--accent)] sm:text-sm">Snackbar · Maassluis</p>
+      </motion.div>
+      {/* Logo is the name; it wipes in from left to right like handwriting. */}
+      <h1>
+        <motion.span className="block w-[min(88vw,760px)]" initial={{ clipPath: "inset(0 100% 0 0)" }} animate={{ clipPath: "inset(0 0% 0 0)" }}
+          transition={{ duration: 1.6, ease: EASE, delay: 0.3 }}>
+          <Logo className="h-auto w-full" />
+        </motion.span>
+        <span className="mt-4 block font-[family-name:var(--font-kop)] text-[clamp(1.8rem,4.6vw,3.6rem)] uppercase leading-[1]">{kop}</span>
+      </h1>
+      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, ease: EASE, delay: 0.9 }}
+        className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <Bestel url={bestelUrl} className="bg-[var(--accent)] text-black" />
+        <a href={tel(telefoon)} className={`${KNOP} border-[1.5px] border-[var(--ink)]/40 bg-black/30 backdrop-blur-sm hover:border-[var(--ink)]`}>Bel {telefoon}</a>
+      </motion.div>
+    </motion.div>
+    </>
+  );
+}
+
+/** Sfeerfoto that flies in from the side (left or right) while the hero video shrinks into a card. */
+function ZijFoto({ foto, p, links }: { foto: Foto; p: MotionValue<number>; links: boolean }) {
+  const x = useTransform(p, [0.3, 0.75], [links ? "-60vw" : "60vw", "0vw"]);
+  const rotate = useTransform(p, [0.3, 0.75], links ? [-14, -5] : [14, 6]);
+  const opacity = useTransform(p, [0.3, 0.55], [0, 1]);
+  return (
+    <motion.div style={{ x, rotate, opacity }}
+      className={`absolute aspect-[3/4] w-[22vw] max-w-[340px] overflow-hidden rounded-2xl shadow-2xl will-change-transform ${links ? "left-[3vw] top-[24svh]" : "bottom-[16svh] right-[3vw]"}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- Sanity CDN crops and resizes */}
+      <img src={fotoUrl.image(bron(foto)).width(700).height(933).fit("crop").auto("format").url()} alt={foto.alt ?? ""}
+        width={700} height={933} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+    </motion.div>
   );
 }
 
