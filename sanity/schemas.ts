@@ -50,6 +50,24 @@ export const settings = defineType({
       description: "In deze volgorde bovenaan het menu op de site. De rest volgt in de volgorde van onesix.",
     }),
     defineField({
+      name: "productUitleg",
+      title: "Menu: uitleg bij een product",
+      type: "array",
+      group: "algemeen",
+      description: "Korte regel onder een product op de site, bijv. 'Dubbele burger met cheddar en uitjes'. De naam moet precies zo heten als in onesix.",
+      of: [
+        defineArrayMember({
+          type: "object",
+          name: "productRegel",
+          fields: [
+            defineField({ name: "product", title: "Productnaam (zoals in onesix)", type: "string", validation: (r) => r.required() }),
+            defineField({ name: "tekst", type: "string", validation: (r) => r.required().max(90) }),
+          ],
+          preview: { select: { title: "product", subtitle: "tekst" } },
+        }),
+      ],
+    }),
+    defineField({
       name: "menuUitleg",
       title: "Menu: uitleg bij een categorie",
       type: "array",

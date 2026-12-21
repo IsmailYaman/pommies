@@ -50,17 +50,19 @@ export function Site({ data }: { data: SiteData }) {
   const plek = (id: string) => (eerst.includes(id) ? eerst.indexOf(id) : eerst.length);
   const menu = [...data.menu].sort((a, b) => plek(a._id) - plek(b._id));
   const uitleg = Object.fromEntries((s.menuUitleg ?? []).map((u) => [u.id, u.tekst]));
+  const productUitleg = Object.fromEntries((s.productUitleg ?? []).map((u) => [u.product.trim().toLowerCase(), u.tekst]));
   const blokken = data.acties.filter((a) => a.soort !== "mededeling");
   return (
     <Schil data={data} thuis skip={["#menu", "Naar het menu"]}>
       <main id="top">
         <Hero kop={info.kop} telefoon={info.telefoon} bestelUrl={info.bestelUrl} tijden={info.tijden} dicht={info.dicht} fotos={s.heroFotos ?? []} reduce={reduce}
           video={s.heroVideo ?? "/hero.mp4"} poster={s.heroPoster} />
-        <Snel />
-        <Statement tekst={info.intro} />
-        <div className="mx-auto max-w-[1440px] px-5 sm:px-8"><Band reduce={reduce} /></div>
+        <Snel tijden={info.tijden} dicht={info.dicht} />
         {blokken.length > 0 && <Acties acties={blokken} />}
-        <Kaart menu={menu} uitleg={uitleg} bestelUrl={info.bestelUrl} reduce={reduce} />
+        <Kaart menu={menu} uitleg={uitleg} productUitleg={productUitleg} bestelUrl={info.bestelUrl} reduce={reduce} />
+        {/* The intro sentence comes after the prices: hungry visitors see the menu first. */}
+        <div className="mx-auto max-w-[1440px] px-5 sm:px-8"><Band reduce={reduce} /></div>
+        <Statement tekst={info.intro} />
         <Sfeer fotos={s.sfeerfotos ?? []} reduce={reduce} />
         <Info {...info} routeTip={s.routeTip} goedOmTeWeten={s.goedOmTeWeten ?? []} />
         <WerkenBij tekst={s.werkenBij ?? WERKEN} vacatures={data.vacatures} />
@@ -79,7 +81,7 @@ function Schil({ data, thuis = false, skip, children }: { data: SiteData; thuis?
     <MotionConfig reducedMotion="user">
       {!reduce && <ReactLenis root options={{ lerp: 0.09, anchors: true }} />}
       <div style={{ "--bg": "#0f0d08", "--ink": "#f6eedc", "--soft": "rgba(246,238,220,.72)", "--line": "rgba(246,238,220,.16)", "--accent": "#dfb57a" } as CSSProperties}
-        className="min-h-screen bg-[var(--bg)] pb-[calc(4rem+env(safe-area-inset-bottom))] font-[family-name:var(--font-sans)] text-[var(--ink)] antialiased md:pb-0">
+        className="min-h-screen bg-[var(--bg)] pb-[calc(4rem+env(safe-area-inset-bottom))] font-[family-name:var(--font-sans)] text-[var(--ink)] antialiased lg:pb-0">
         {/* Skip link: parked above the screen, slides in on keyboard focus (same size in every state). */}
         <a href={skip[0]} className="fixed left-4 top-4 z-50 -translate-y-24 rounded-full bg-[var(--accent)] px-5 py-3 text-sm font-semibold text-black transition-transform focus:translate-y-0">{skip[1]}</a>
         <Nav bestelUrl={bestelUrl} mededeling={mededeling} p={p} vacatures={data.vacatures.length} />
@@ -213,7 +215,7 @@ function OpenBadge({ tijden, dicht }: { tijden: Tijd[]; dicht: string[] }) {
   const status = nu && openNu(tijden, nu, dicht);
   if (!status) return null;
   return (
-    <span className="inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-black/35 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[.14em] backdrop-blur-sm">
+    <span className="inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-black/35 px-3.5 py-1.5 text-[13px] font-semibold uppercase tracking-[.12em] backdrop-blur-sm">
       <span aria-hidden className={`size-2 rounded-full ${status.open ? "bg-emerald-400 motion-safe:animate-pulse" : "bg-[var(--soft)]"}`} />
       {status.tekst}
     </span>
@@ -229,6 +231,19 @@ function useMedia(query: string) {
   );
 }
 
+type Verbinding = { saveData?: boolean; effectiveType?: string };
+/** True on Save-Data or a 2G/3G connection, false otherwise, null during the server render (not known yet). */
+function useZuinig() {
+  return useSyncExternalStore<boolean | null>(
+    () => () => {},
+    () => {
+      const c = (navigator as Navigator & { connection?: Verbinding }).connection;
+      return !!c && (!!c.saveData || /2g|3g/.test(c.effectiveType ?? ""));
+    },
+    () => null,
+  );
+}
+
 const ICOON = {
   menu: "M4 6h16M4 12h16M4 18h10",
   bel: "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2",
@@ -240,11 +255,11 @@ function Icoon({ d }: { d: string }) {
   return <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
 }
 
-/** Phone-only bar at the bottom: the four things snackbar visitors come for, within thumb reach. */
+/** Phone and tablet bar at the bottom: the four things snackbar visitors come for, within thumb reach. */
 function Actiebalk({ telefoon, bestelUrl, p }: { telefoon: string; bestelUrl: string; p: string }) {
   const item = "flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[12px] font-semibold uppercase tracking-[.1em]";
   return (
-    <nav aria-label="Snelmenu" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-[var(--line)] bg-[var(--bg)]/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden">
+    <nav aria-label="Snelmenu" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-[var(--line)] bg-[var(--bg)]/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
       <a href={`${p}#menu`} className={item}><Icoon d={ICOON.menu} />Menu</a>
       <a href={tel(telefoon)} className={item}><Icoon d={ICOON.bel} />Bel</a>
       <a href={ROUTE} target="_blank" rel="noopener noreferrer" className={item}><Icoon d={ICOON.route} />Route</a>
@@ -253,16 +268,21 @@ function Actiebalk({ telefoon, bestelUrl, p }: { telefoon: string; bestelUrl: st
   );
 }
 
-/** Right under the hero: where, all hours, and the route. Open status and calling sit in the hero already. */
-function Snel() {
+/** Right under the hero: today's hours, where, and a link to the full week. */
+function Snel({ tijden, dicht }: { tijden: Tijd[]; dicht: string[] }) {
+  const nu = useNu();
+  const vandaag = nu && new Intl.DateTimeFormat("nl-NL", { timeZone: "Europe/Amsterdam", weekday: "long" }).format(nu);
+  const t = tijden.find((x) => x.dag === vandaag);
+  const dichtVandaag = !!nu && dicht.includes(datumNl(nu));
+  const uren = !vandaag ? null : dichtVandaag || !t || t.gesloten || !t.open ? "Vandaag gesloten" : `Vandaag ${t.open} – ${t.dicht}`;
   return (
-    <section aria-label="Snel naar" className="border-b border-[var(--line)]">
-      <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-x-6 gap-y-3 px-5 py-5 sm:px-8">
-        <span className="text-[var(--soft)]">Koningshoek, Maassluis</span>
-        <a href="#tijden" className="inline-flex min-h-11 items-center text-[var(--soft)] underline-offset-4 hover:text-[var(--ink)] hover:underline max-sm:ml-auto">Alle openingstijden</a>
-        <div className="flex gap-3 max-md:hidden sm:ml-auto">
-          <a href={ROUTE} target="_blank" rel="noopener noreferrer" className={`${KNOP} h-11 border-[1.5px] border-[var(--line)] px-5 text-[12px] hover:border-[var(--accent)]`}>Route</a>
-        </div>
+    <section aria-label="Vandaag" className="border-b border-[var(--line)]">
+      <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-x-6 gap-y-1 px-5 py-4 sm:px-8">
+        <p className="text-[var(--soft)]">
+          {uren && <span className="text-[var(--ink)] tabular-nums">{uren}</span>}
+          {uren && " · "}Koningshoek, Maassluis
+        </p>
+        <a href="#tijden" className="inline-flex min-h-11 items-center text-[var(--soft)] underline underline-offset-4 hover:text-[var(--ink)] sm:ml-auto">Alle openingstijden</a>
       </div>
     </section>
   );
@@ -272,8 +292,16 @@ function Nav({ bestelUrl, mededeling, p, vacatures }: { bestelUrl: string; meded
   const { scrollY } = useScroll();
   const [solid, setSolid] = useState(false);
   const [weg, setWeg] = useState(false);
+  const [hier, setHier] = useState<string[]>([]);
   useMotionValueEvent(scrollY, "change", (y) => {
     setSolid(y > 40);
+    // Sections crossing a line at 30% of the screen; Openingstijden and Route share a row, so both can be current.
+    const lijn = innerHeight * 0.3;
+    const nu = ["menu", "tijden", "route"].filter((id) => {
+      const r = document.getElementById(id)?.getBoundingClientRect();
+      return !!r && r.top <= lijn && r.bottom > lijn;
+    });
+    setHier((oud) => (oud.join() === nu.join() ? oud : nu));
     // Phones: once the menu's category bar is stuck at the top, the header steps aside so the list gets the room.
     const balk = document.querySelector("[data-chipbalk]")?.getBoundingClientRect();
     const menu = document.getElementById("menu")?.getBoundingClientRect();
@@ -294,18 +322,21 @@ function Nav({ bestelUrl, mededeling, p, vacatures }: { bestelUrl: string; meded
         </div>
       )}
       <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-6 px-4 sm:px-7">
-        <a href={p ? "/" : "#top"} aria-label={p ? "Pommies, naar de homepage" : "Pommies, naar boven"}><Logo className="h-8 sm:h-9" /></a>
-        <nav aria-label="Hoofdmenu" className="ml-auto hidden gap-8 text-[13px] font-semibold uppercase tracking-[.14em] md:flex">
-          <a href={`${p}#menu`} className="hover:text-[var(--accent)]">Menu</a>
-          <a href={`${p}#tijden`} className="hover:text-[var(--accent)]">Openingstijden</a>
-          <a href={`${p}#route`} className="hover:text-[var(--accent)]">Route</a>
+        {/* On the homepage's first phone screen the hero already shows the big logo; this one fades in once you scroll. */}
+        <a href={p ? "/" : "#top"} aria-label={p ? "Pommies, naar de homepage" : "Pommies, naar boven"}
+          className={`transition-opacity duration-500 ${!p && !solid ? "max-md:invisible max-md:opacity-0" : ""}`}><Logo className="h-8 sm:h-9" /></a>
+        <nav aria-label="Hoofdmenu" className="ml-auto hidden gap-8 text-[13px] font-semibold uppercase tracking-[.14em] lg:flex">
+          {([["menu", "Menu"], ["tijden", "Openingstijden"], ["route", "Route"]] as const).map(([id, label]) => (
+            <a key={id} href={`${p}#${id}`} aria-current={hier.includes(id) ? "location" : undefined}
+              className={`inline-flex min-h-11 items-center hover:text-[var(--accent)] ${hier.includes(id) ? "text-[var(--accent)]" : ""}`}>{label}</a>
+          ))}
           <a href="/werken-bij" aria-label={vacatures ? `Werken bij, ${vacatures} ${vacatures === 1 ? "vacature" : "vacatures"}` : undefined}
-            className="inline-flex items-center gap-2 hover:text-[var(--accent)]">
+            className="inline-flex min-h-11 items-center gap-2 hover:text-[var(--accent)]">
             Werken bij
             {vacatures > 0 && <span aria-hidden className="grid size-5 place-items-center rounded-full bg-[var(--accent)] text-[11px] tracking-normal text-black tabular-nums">{vacatures}</span>}
           </a>
         </nav>
-        <Bestel url={bestelUrl} className="ml-auto h-10 shrink-0 border-[1.5px] border-[var(--accent)] px-5 text-[12px] text-[var(--accent)] max-md:hidden md:ml-0" />
+        <Bestel url={bestelUrl} className="ml-auto h-10 shrink-0 border-[1.5px] border-[var(--accent)] px-5 text-[12px] text-[var(--accent)] max-lg:hidden lg:ml-0" />
       </div>
     </header>
   );
@@ -323,7 +354,7 @@ function Hero({ kop, telefoon, bestelUrl, tijden, dicht, fotos, reduce, video, p
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
 
   return (
-    <section ref={ref} aria-label="Welkom" className={verhaal ? "relative h-[170svh]" : "relative"}>
+    <section ref={ref} aria-label="Welkom" className={verhaal ? "relative h-[130svh]" : "relative"}>
       <div className="sticky top-0 h-svh overflow-hidden">
         {/* Keyed on `verhaal`: Motion runs these opacities as accelerated scroll animations that keep the ranges
             from their first render, so the layers must remount when the media query flips after hydration. */}
@@ -345,11 +376,15 @@ function HeroLagen({ s, verhaal, reduce, kop, telefoon, bestelUrl, tijden, dicht
   const radius = useTransform(zacht, [0, 0.55], [0, verhaal ? 28 : 0], { ease: easeInOut });
   const kopY = useTransform(zacht, [0, 0.4], ["0vh", verhaal ? "-8vh" : "0vh"], { ease: easeInOut }); // leaves room top-left for a photo
   const waas = useTransform(s, [0.1, 0.6], [1, verhaal ? 0.8 : 1]); // stays darkish: the headline stays on the card
+  const nu = useNu();
+  const open = !nu || openNu(tijden, nu, dicht)?.open !== false; // until we know, assume open
+  const zuinig = useZuinig();
 
   return (
     <>
     <motion.div style={{ scale, borderRadius: radius }} className="absolute inset-0 overflow-hidden will-change-transform">
-      {reduce ? (
+      {/* Still image on reduced motion, on Save-Data or 2G/3G, and in the server HTML; the video takes over after load. */}
+      {reduce || zuinig !== false ? (
         // eslint-disable-next-line @next/next/no-img-element -- still image, same as the video poster
         <img src={poster} alt="" className="h-full w-full object-cover" />
       ) : (
@@ -380,9 +415,16 @@ function HeroLagen({ s, verhaal, reduce, kop, telefoon, bestelUrl, tijden, dicht
       </h1>
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, ease: EASE, delay: 0.9 }}
         className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
-        <Bestel url={bestelUrl} className="bg-[var(--accent)] text-black" />
-        {/* Phones have Bel in the bottom bar. */}
-        <a href={tel(telefoon)} className={`${KNOP} border-[1.5px] border-[var(--ink)]/40 bg-black/30 backdrop-blur-sm hover:border-[var(--ink)] max-md:hidden`}>Bel {telefoon}</a>
+        {/* Closed: looking at the menu comes first, ordering steps back to an outline button. */}
+        {open ? <>
+          <Bestel url={bestelUrl} className="bg-[var(--accent)] text-black" />
+          <a href="#menu" className={`${KNOP} border-[1.5px] border-[var(--ink)]/40 bg-black/30 backdrop-blur-sm hover:border-[var(--ink)]`}>Bekijk het menu</a>
+        </> : <>
+          <a href="#menu" className={`${KNOP} bg-[var(--accent)] text-black`}>Bekijk het menu</a>
+          <Bestel url={bestelUrl} className="border-[1.5px] border-[var(--ink)]/40 bg-black/30 backdrop-blur-sm hover:border-[var(--ink)]" />
+        </>}
+        {/* Phones and tablets have Bel in the bottom bar. */}
+        <a href={tel(telefoon)} className={`${KNOP} border-[1.5px] border-[var(--ink)]/40 bg-black/30 backdrop-blur-sm hover:border-[var(--ink)] max-lg:hidden`}>Bel {telefoon}</a>
       </motion.div>
     </motion.div>
     </>
@@ -418,7 +460,7 @@ function Statement({ tekst }: { tekst: string }) {
   const woorden = tekst.split(" ");
   return (
     <section aria-label="Over Pommies" className="mx-auto max-w-[1200px] px-5 py-[10svh] sm:px-8 md:py-[16svh]">
-      <p ref={ref} className="font-[family-name:var(--font-kop)] text-[clamp(2rem,5.2vw,4.8rem)] uppercase leading-[1.04]">
+      <p ref={ref} className="text-pretty font-[family-name:var(--font-kop)] text-[clamp(2rem,5.2vw,4.8rem)] uppercase leading-[1.04]">
         {woorden.map((w, i) => <Woord key={i} p={scrollYProgress} van={i / woorden.length} tot={(i + 1) / woorden.length}>{w}</Woord>)}
       </p>
     </section>
@@ -511,8 +553,7 @@ function Lightbox({ fotos, start, sluit }: { fotos: Foto[]; start: number; sluit
 function WerkenBij({ tekst, vacatures }: { tekst: string; vacatures: Vacature[] }) {
   return (
     <section id="werken-bij" aria-labelledby="werken-titel" className="mx-auto max-w-[1200px] scroll-mt-20 px-5 pb-[12svh] sm:px-8">
-      {/* No top rule: the marquee right above already closes the previous section. */}
-      <div className="grid gap-10 pt-[10svh] md:grid-cols-[1fr_1.15fr] md:gap-16">
+      <div className="grid gap-10 border-t border-[var(--line)] pt-[10svh] md:grid-cols-[1fr_1.15fr] md:gap-16">
         <div>
           <h2 id="werken-titel" className="font-[family-name:var(--font-kop)] text-[clamp(2.6rem,6vw,5.5rem)] uppercase leading-[.95]">Werken bij Pommies</h2>
           <p className="mt-5 max-w-md text-pretty text-lg text-[var(--soft)]">{tekst}</p>
@@ -569,13 +610,17 @@ const ZICHTBAAR = 8; // items per category shown directly; the rest behind "Nog 
 // Side orders get a compact list without photos. Matched on the onesix name; a new category just gets the normal list.
 const BIJZAAK = new Set(["Frisdranken", "Sauzen", "Smoothies", "Milkshakes"]);
 
-function Kaart({ menu, uitleg, bestelUrl, reduce }: { menu: SiteData["menu"]; uitleg: Record<string, string>; bestelUrl: string; reduce: boolean }) {
+function Kaart({ menu, uitleg, productUitleg, bestelUrl, reduce }: {
+  menu: SiteData["menu"]; uitleg: Record<string, string>; productUitleg: Record<string, string>; bestelUrl: string; reduce: boolean;
+}) {
   const [actief, setActief] = useState<string>();
   const balk = useRef<HTMLElement>(null);
-  // Highlight the category crossing a thin band at ~30% of the viewport.
+  // Highlight the category crossing a thin band at ~15% of the viewport (high enough for short blocks like Sauzen).
   useEffect(() => {
-    const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && setActief(e.target.id)), { rootMargin: "-30% 0px -65% 0px" });
-    menu.forEach((c) => { const el = document.getElementById(c._id); if (el) io.observe(el); });
+    const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && setActief(e.target.id)), { rootMargin: "-15% 0px -84% 0px" });
+    // Sold-out categories have no chip, so they never become the active one.
+    menu.filter((c) => !c.producten.length || c.producten.some((p) => !p.uitverkocht))
+      .forEach((c) => { const el = document.getElementById(c._id); if (el) io.observe(el); });
     return () => io.disconnect();
   }, [menu]);
   // Keep the active chip in view on the swipeable phone bar (horizontal only, never moves the page).
@@ -598,12 +643,15 @@ function Kaart({ menu, uitleg, bestelUrl, reduce }: { menu: SiteData["menu"]; ui
           )}
         </span>
       )}
-      <div className="flex min-w-0 flex-1 items-baseline gap-3">
-        <span className={`${klein ? "" : "text-lg"} font-medium ${p.uitverkocht ? "text-[var(--soft)] line-through" : ""}`}>{p.naam}</span>
-        <span aria-hidden className="mb-1 min-w-4 flex-1 border-b border-dotted border-[var(--line)]" />
-        {p.uitverkocht ? (
-          <span className="text-[13px] font-semibold uppercase tracking-[.12em] text-[var(--soft)]">Uitverkocht</span>
-        ) : p.prijsCenten !== undefined && <span className="shrink-0 tabular-nums">€ {euro(p.prijsCenten)}</span>}
+      <div className="min-w-0 flex-1">
+        <div className="flex items-baseline gap-3">
+          <span className={`${klein ? "" : "text-lg"} font-medium ${p.uitverkocht ? "text-[var(--soft)] line-through" : ""}`}>{p.naam}</span>
+          <span aria-hidden className="mb-1 min-w-4 flex-1 border-b border-dotted border-[var(--line)]" />
+          {p.uitverkocht ? (
+            <span className="text-[13px] font-semibold uppercase tracking-[.12em] text-[var(--soft)]">Uitverkocht</span>
+          ) : p.prijsCenten !== undefined && <span className="shrink-0 tabular-nums">€ {euro(p.prijsCenten)}</span>}
+        </div>
+        {productUitleg[p.naam.trim().toLowerCase()] && <p className="mt-0.5 text-pretty text-sm text-[var(--soft)]">{productUitleg[p.naam.trim().toLowerCase()]}</p>}
       </div>
     </div>
   );
@@ -618,7 +666,7 @@ function Kaart({ menu, uitleg, bestelUrl, reduce }: { menu: SiteData["menu"]; ui
     </a>
   ));
   return (
-    <section id="menu" aria-labelledby="menu-titel" className="mx-auto grid max-w-[1200px] scroll-mt-20 gap-12 px-5 py-[14svh] sm:px-8 md:grid-cols-[1fr_1.4fr] xl:grid-cols-[320px_1fr]">
+    <section id="menu" data-lenis-prevent-wheel aria-labelledby="menu-titel" className="mx-auto grid max-w-[1200px] scroll-mt-20 gap-12 px-5 py-[14svh] sm:px-8 md:grid-cols-[1fr_1.4fr] xl:grid-cols-[320px_1fr]">
       <div className="md:sticky md:top-28 md:self-start">
         <h2 id="menu-titel" className="font-[family-name:var(--font-kop)] text-[clamp(2.6rem,6vw,5.5rem)] uppercase leading-[.95]">Menu</h2>
         <p className="mt-5 max-w-sm text-pretty text-[var(--soft)]">Altijd de actuele prijzen en voorraad. Bestel online en haal het warm op.</p>
@@ -626,30 +674,38 @@ function Kaart({ menu, uitleg, bestelUrl, reduce }: { menu: SiteData["menu"]; ui
         <nav aria-label="Menucategorieën" className="mt-8 flex max-w-sm flex-wrap gap-2 max-md:hidden">{links}</nav>
         <div className="mt-8 hidden max-w-sm md:block"><Band reduce={reduce} /></div>
       </div>
-      <div className="grid min-w-0 gap-14">
+      {/* No grid gap: categories touch (top padding instead), so the scroll-spy band always sits inside one. */}
+      <div className="grid min-w-0">
         {/* Phones: one swipeable row of categories that sticks under the header while you scroll the menu. */}
-        <nav ref={balk} data-chipbalk aria-label="Menucategorieën" className="sticky top-16 z-20 transition-[top] duration-500 in-data-[kop=weg]:top-0 -mx-5 -mb-8 flex gap-2 overflow-x-auto bg-[var(--bg)]/95 px-5 py-2 backdrop-blur-md [scrollbar-width:none] md:hidden">{links}</nav>
-        {kaart.map((c) => {
+        {/* Sticky backdrop outside, scroller inside: only the chips fade at the right edge (a hint the row scrolls). */}
+        <div data-chipbalk className="sticky top-16 z-20 -mx-5 min-w-0 bg-[var(--bg)]/95 backdrop-blur-md transition-[top] duration-500 in-data-[kop=weg]:top-0 md:hidden">
+          <nav ref={balk} aria-label="Menucategorieën" className="flex gap-2 overflow-x-auto px-5 py-2 [mask-image:linear-gradient(to_right,black_82%,transparent)] [scrollbar-width:none]">{links}</nav>
+        </div>
+        <div className="h-6 md:hidden" />
+        {kaart.map((c, i) => {
           const klein = BIJZAAK.has(c.naam);
           if (op(c)) return (
-            <div key={c._id} id={c._id} className="scroll-mt-36 md:scroll-mt-24">
+            <div key={c._id} id={c._id} className={i ? "scroll-mt-[88px] pt-14 md:scroll-mt-10" : "scroll-mt-36 md:scroll-mt-24"}>
               <h3 className="font-[family-name:var(--font-kop)] text-3xl uppercase text-[var(--soft)]">{c.naam}</h3>
               <p className="mt-2 text-[var(--soft)]">Tijdelijk uitverkocht.</p>
             </div>
           );
-          // Wide screens: two columns. Side orders also on the full-width small-tablet layout.
-          const lijst = `grid xl:grid-cols-2 xl:gap-x-10 ${klein ? "gap-y-3 sm:max-md:grid-cols-2 sm:max-md:gap-x-10" : "gap-4"}`;
+          // Wide screens: two columns that fill top to bottom, so size steps (klein, middel, groot) stay together.
+          // Side orders also go two-up on the full-width small-tablet layout.
+          const rij = klein ? "-mb-3 [&>li]:mb-3" : "-mb-4 [&>li]:mb-4"; // negative margin cancels the last row's gap
+          const lijst = `[&>li]:break-inside-avoid ${rij} xl:columns-2 xl:gap-x-10 ${klein ? "sm:max-md:columns-2 sm:max-md:gap-x-10" : ""}`;
           return (
-            <div key={c._id} id={c._id} className="scroll-mt-36 md:scroll-mt-24">
+            <div key={c._id} id={c._id} className={i ? "scroll-mt-[88px] pt-14 md:scroll-mt-10" : "scroll-mt-36 md:scroll-mt-24"}>
               <div className="flex items-baseline justify-between gap-4">
                 <motion.h3 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-60px" }} transition={{ duration: 0.9, ease: EASE }}
                   className="font-[family-name:var(--font-kop)] text-3xl uppercase text-[var(--accent)]">
                   {c.naam}
                 </motion.h3>
                 {/* Seen something you like? Order it from here instead of scrolling back up. */}
-                <a href={bestelUrl} target="_blank" rel="noopener" aria-label={`Bestel ${c.naam} online`}
+                {/* onesix marks every category with id="category_<onesix id>", so this opens the right spot there. */}
+                <a href={`${bestelUrl}#category_${c._id.replace(/^onesix-/, "")}`} target="_blank" rel="noopener"
                   className="inline-flex min-h-11 shrink-0 items-center gap-2 text-[13px] font-semibold uppercase tracking-[.14em] text-[var(--soft)] hover:text-[var(--accent)]">
-                  Bestel <Pijl />
+                  Bestel<span className="sr-only"> {c.naam} online</span> <Pijl />
                 </a>
               </div>
               {uitleg[c._id] && <p className="mt-1 text-pretty text-[var(--soft)]">{uitleg[c._id]}</p>}
@@ -712,7 +768,7 @@ function Info({ telefoon, adres, tijden, dicht, routeTip, goedOmTeWeten }: {
           <h2 className={`${kop} mt-12`}>Contact</h2>
           <address className="mt-5 grid gap-2 text-lg not-italic">
             <span className="whitespace-pre-line">{adres}</span>
-            <a className="inline-flex min-h-11 items-center self-start underline-offset-4 hover:underline" href={tel(telefoon)}>{telefoon}</a>
+            <a className="inline-flex min-h-11 items-center self-start underline decoration-[var(--accent)] underline-offset-4 hover:text-[var(--accent)]" href={tel(telefoon)}>{telefoon}</a>
           </address>
         </div>
         <div id="route" className="scroll-mt-24">
@@ -728,18 +784,6 @@ function Info({ telefoon, adres, tijden, dicht, routeTip, goedOmTeWeten }: {
             Plan je route <Pijl />
           </a>
         </div>
-      </div>
-      {/* Marquee: the name runs on endlessly (stands still with "reduce motion"). */}
-      <div aria-hidden className="overflow-hidden border-y border-[var(--line)] py-6">
-        <motion.div className="flex w-max gap-12 whitespace-nowrap font-[family-name:var(--font-kop)] text-[clamp(3rem,9vw,8rem)] uppercase leading-none"
-          animate={{ x: ["0%", "-50%"] }} transition={{ duration: 28, ease: "linear", repeat: Infinity }}>
-          {Array.from({ length: 6 }, (_, i) => (
-            <span key={i} className="flex items-center gap-12">
-              Friet · Burgers · Kip · Combi deals
-              <svg viewBox="0 0 40 44" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" className="h-[.55em] w-auto text-[var(--accent)]"><path d={zigzag(0)} /></svg>
-            </span>
-          ))}
-        </motion.div>
       </div>
     </section>
   );

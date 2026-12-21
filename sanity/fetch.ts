@@ -18,7 +18,7 @@ export type Vacature = { _id: string; titel: string; soort?: string; tekst?: str
 export type Settings = {
   kop?: string; intro?: string; telefoon?: string; adres?: string; bestelUrl?: string; openingstijden?: Tijd[];
   heroVideo?: string; heroPoster?: string; heroFotos?: Foto[]; sfeerfotos?: Foto[]; werkenBij?: string; sollicitatieMail?: string;
-  werkenBijFoto?: Foto; gesloten?: string[]; routeTip?: string; goedOmTeWeten?: string[]; menuBovenaan?: string[]; menuUitleg?: { id: string; tekst: string }[];
+  werkenBijFoto?: Foto; gesloten?: string[]; routeTip?: string; goedOmTeWeten?: string[]; menuBovenaan?: string[]; menuUitleg?: { id: string; tekst: string }[]; productUitleg?: { product: string; tekst: string }[];
 };
 export type Site = { settings: Settings | null; acties: Actie[]; menu: Categorie[]; vacatures: Vacature[] };
 
@@ -38,6 +38,7 @@ export async function getSite(): Promise<Site> {
       kop, intro, telefoon, adres, bestelUrl, openingstijden[] { dag, gesloten, open, dicht }, werkenBij, sollicitatieMail,
       "gesloten": gesloten[defined(datum)].datum, routeTip, goedOmTeWeten, "menuBovenaan": menuBovenaan[]._ref,
       "menuUitleg": menuUitleg[defined(categorie) && defined(tekst)] { "id": categorie._ref, tekst },
+      "productUitleg": productUitleg[defined(product) && defined(tekst)] { product, tekst },
       "heroVideo": heroVideo.asset->url, "heroPoster": heroPoster.asset->url,
       "heroFotos": heroFotos[defined(asset)] { ${FOTO} },
       "sfeerfotos": sfeerfotos[defined(asset)] { ${FOTO} },
