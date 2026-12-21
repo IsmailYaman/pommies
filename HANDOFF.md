@@ -94,6 +94,13 @@ Toegevoegd (19-12-2026):
 - Sfeerfoto's: in Studio onder Instellingen, tab "Sfeerfoto's" (6 foto's van hun Facebook). De strook schuift mee met scrollen, kan met de hand gescrold worden en een klik opent een lightbox.
 - Werken bij: sectie `#werken-bij` plus een menu-item. Vacatures zijn een eigen documenttype in Studio. Tekst en sollicitatiemail staan onder Instellingen, tab "Werken bij". Zonder mailadres belt de knop het telefoonnummer.
 
+UI-audit (21-12-2026, branch `ui-audit`):
+- Op telefoons staat onderaan een vaste balk met Menu, Bel, Route en Bestel. De scrollanimatie van de hero is er alleen vanaf tabletbreedte, zodat het menu sneller in beeld is.
+- Onder de hero staat een strook met open/gesloten en een link naar de openingstijden. Sfeerfoto's staan nu na het menu, en de tijden en route vóór Werken bij.
+- Menu: op mobiel blijft een rij categorieën bovenaan staan terwijl je scrolt. Producten staan direct in beeld, zonder animatie per item.
+- JSON-LD `Restaurant` (`lib/jsonld.ts`) met de tijden uit Sanity, zodat Google ze toont.
+- Nog open: een mobiele versie van de hero-video (±1,5 MB). Daarvoor is ffmpeg nodig.
+
 Volgende stap: demo bij de klant, daarna Pro en de DNS.
 
 ## Startprompt voor de nieuwe chat
