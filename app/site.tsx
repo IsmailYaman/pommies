@@ -364,7 +364,7 @@ function HeroLagen({ s, verhaal, reduce, kop, telefoon, bestelUrl, tijden, dicht
   const zacht = useSpring(s, { stiffness: 110, damping: 26, mass: 0.6 });
   const scale = useTransform(zacht, [0, 0.55], [1, verhaal ? 0.62 : 1], { ease: easeInOut });
   const radius = useTransform(zacht, [0, 0.55], [0, verhaal ? 28 : 0], { ease: easeInOut });
-  const kopY = useTransform(zacht, [0, 0.4], ["0vh", verhaal ? "-8vh" : "0vh"], { ease: easeInOut }); // leaves room top-left for a photo
+  const kopY = useTransform(zacht, [0, 0.4], ["0vh", verhaal ? "-4vh" : "0vh"], { ease: easeInOut }); // small lift: leaves room top-left for a photo
   const waas = useTransform(s, [0.1, 0.6], [1, verhaal ? 0.8 : 1]); // stays darkish: the headline stays on the card
   const nu = useNu();
   const open = !nu || openNu(tijden, nu, dicht)?.open !== false; // until we know, assume open
@@ -433,7 +433,7 @@ function ZijFoto({ foto, p, links }: { foto: Foto; p: MotionValue<number>; links
   const opacity = useTransform(p, [0.3, 0.55], [0, 1]);
   return (
     <motion.div style={{ x, rotate, opacity }}
-      className={`absolute aspect-[3/4] overflow-hidden rounded-2xl shadow-2xl will-change-transform ${links ? "left-[5vw] top-[10svh] h-[22svh] [@media(max-height:860px)]:hidden" : "bottom-[9svh] right-[3vw] w-[17vw] max-w-[280px]"}`}>
+      className={`absolute aspect-[3/4] overflow-hidden rounded-2xl shadow-2xl will-change-transform ${links ? "left-[5vw] top-[8svh] h-[28svh] [@media(max-height:860px)]:hidden" : "bottom-[8svh] right-[3vw] w-[22vw] max-w-[360px]"}`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- Sanity CDN crops and resizes */}
       <img src={fotoUrl.image(bron(foto)).width(700).height(933).fit("crop").auto("format").url()} alt={foto.alt ?? ""}
         width={700} height={933} loading="lazy" decoding="async" className="h-full w-full object-cover" />
