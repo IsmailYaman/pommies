@@ -202,6 +202,15 @@ export const settings = defineType({
       type: "email",
       description: "Leeg = de knop belt het telefoonnummer.",
     }),
+    defineField({
+      name: "werkenBijFoto",
+      title: "Foto bij 'Zo solliciteer je'",
+      group: "werken",
+      type: "image",
+      options: { hotspot: true },
+      description: "Op de pagina Werken bij, naast hoe je solliciteert. Bijv. het team achter de toonbank. Leeg = een sfeerfoto.",
+      fields: [defineField({ name: "alt", title: "Wat staat erop?", type: "string", description: "Voor slechtzienden en Google" })],
+    }),
   ],
 });
 

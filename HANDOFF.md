@@ -104,7 +104,7 @@ UI-audit (21-12-2026, branch `ui-audit`):
 - Actiebanners hebben een veld "Soort". Een mededeling (bijv. "Dicht met kerst") is een goudkleurige balk helemaal bovenaan de site; die klapt in zodra je scrolt. Een actie is een blok boven het menu, met foto. Eén actie vult de volle breedte. Op de tv staat "Let op" bij een mededeling en "Actie" bij een actie.
 - Menu (branch `menu-compact`): Frisdranken, Sauzen, Smoothies en Milkshakes staan compact zonder foto (lijst `BIJZAAK` in `app/site.tsx`, op naam). Vanaf 1280px staan producten in 2 kolommen. De categorie waar je bent licht op in de chips.
 - Critique-fixes (branch `critique-fixes`, 21-12-2026): nieuwe velden in Studio onder Algemeen: "Hoe vind je ons?", "Goed om te weten", "Menu: deze categorieën eerst", "Menu: uitleg bij een categorie". Onder Openingstijden: "Extra dagen dicht" (25 en 26 december staan erin). Vacatures hebben "Tonen tot en met". Een volledig uitverkochte categorie klapt in tot één regel.
-- Werken bij: eigen pagina `/werken-bij` met alle vacatures en één "Zo solliciteer je"-blok. De homepage toont de vacatures als rijen die daarheen linken. In de navigatie staat een bolletje met het aantal open vacatures.
+- Werken bij: eigen pagina `/werken-bij` met alle vacatures en één "Zo solliciteer je"-blok. De homepage toont de vacatures als rijen die daarheen linken. In de navigatie staat een bolletje met het aantal open vacatures. De foto naast "Zo solliciteer je" komt uit Studio (Werken bij → "Foto bij 'Zo solliciteer je'"); leeg = de tweede sfeerfoto.
 - Nog open: een mobiele versie van de hero-video (±1,5 MB). Daarvoor is ffmpeg nodig.
 
 Volgende stap: demo bij de klant, daarna Pro en de DNS.

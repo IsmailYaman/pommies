@@ -18,7 +18,7 @@ export type Vacature = { _id: string; titel: string; soort?: string; tekst?: str
 export type Settings = {
   kop?: string; intro?: string; telefoon?: string; adres?: string; bestelUrl?: string; openingstijden?: Tijd[];
   heroVideo?: string; heroPoster?: string; heroFotos?: Foto[]; sfeerfotos?: Foto[]; werkenBij?: string; sollicitatieMail?: string;
-  gesloten?: string[]; routeTip?: string; goedOmTeWeten?: string[]; menuBovenaan?: string[]; menuUitleg?: { id: string; tekst: string }[];
+  werkenBijFoto?: Foto; gesloten?: string[]; routeTip?: string; goedOmTeWeten?: string[]; menuBovenaan?: string[]; menuUitleg?: { id: string; tekst: string }[];
 };
 export type Site = { settings: Settings | null; acties: Actie[]; menu: Categorie[]; vacatures: Vacature[] };
 
@@ -40,7 +40,8 @@ export async function getSite(): Promise<Site> {
       "menuUitleg": menuUitleg[defined(categorie) && defined(tekst)] { "id": categorie._ref, tekst },
       "heroVideo": heroVideo.asset->url, "heroPoster": heroPoster.asset->url,
       "heroFotos": heroFotos[defined(asset)] { ${FOTO} },
-      "sfeerfotos": sfeerfotos[defined(asset)] { ${FOTO} }
+      "sfeerfotos": sfeerfotos[defined(asset)] { ${FOTO} },
+      "werkenBijFoto": werkenBijFoto[defined(asset)] { ${FOTO} }
     },
     "acties": ${actief("website")},
     "menu": *[_type == "menuCategorie" && inOnesix] | order(volgorde asc) { _id, naam, producten },

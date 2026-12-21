@@ -110,6 +110,7 @@ export function WerkenBijPagina({ data }: { data: SiteData }) {
   const { s, telefoon } = basis(data);
   const mail = s.sollicitatieMail;
   const n = data.vacatures.length;
+  const foto = s.werkenBijFoto ?? s.sfeerfotos?.[1] ?? s.sfeerfotos?.[0];
   const mailNaar = (titel?: string) => `mailto:${mail}?subject=${encodeURIComponent(titel ? `Sollicitatie: ${titel}` : "Open sollicitatie")}`;
   const kop = "font-[family-name:var(--font-kop)] uppercase";
   return (
@@ -138,16 +139,25 @@ export function WerkenBijPagina({ data }: { data: SiteData }) {
           </div>
         </section>
 
-        {/* One place to apply instead of a phone button on every card. */}
-        <section aria-labelledby="solliciteren-titel" className="mt-[8svh] rounded-3xl bg-[var(--accent)] px-6 py-10 text-black sm:px-12 sm:py-14">
-          <h2 id="solliciteren-titel" className={`${kop} text-[clamp(2.4rem,5vw,4rem)] leading-none`}>Zo solliciteer je</h2>
-          <p className="mt-4 max-w-xl text-pretty text-lg">
-            {mail ? "Mail of bel ons, of loop even binnen in de zaak." : "Bel ons, of loop even binnen in de zaak."} Vertel wie je bent en wanneer je kunt werken.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <a href={tel(telefoon)} className={`${KNOP} bg-black text-[var(--accent)] focus-visible:outline-black!`}>Bel {telefoon}</a>
-            {mail && <a href={mailNaar()} className={`${KNOP} border-[1.5px] border-black focus-visible:outline-black!`}>Mail je sollicitatie</a>}
-            <a href={ROUTE} target="_blank" rel="noopener noreferrer" className={`${KNOP} border-[1.5px] border-black/40 hover:border-black focus-visible:outline-black!`}>Route naar de zaak</a>
+        {/* One place to apply instead of a phone button on every card. Photo from Studio, else a sfeerfoto. */}
+        <section aria-labelledby="solliciteren-titel" className="mt-[8svh] grid overflow-hidden rounded-3xl bg-[var(--accent)] text-black md:grid-cols-[1.3fr_1fr]">
+          {foto && (
+            // eslint-disable-next-line @next/next/no-img-element -- Sanity CDN crops and resizes
+            <img src={fotoUrl.image(bron(foto)).width(900).height(900).fit("crop").auto("format").url()}
+              srcSet={[600, 900].map((w) => `${fotoUrl.image(bron(foto)).width(w).height(w).fit("crop").auto("format").url()} ${w}w`).join(", ")}
+              sizes="(min-width: 768px) 40vw, 100vw" alt={foto.alt ?? ""} width={900} height={900} loading="lazy" decoding="async"
+              className="aspect-[16/10] w-full object-cover md:order-last md:aspect-auto md:h-full" />
+          )}
+          <div className="px-6 py-10 sm:px-12 sm:py-14">
+            <h2 id="solliciteren-titel" className={`${kop} text-[clamp(2.4rem,5vw,4rem)] leading-none`}>Zo solliciteer je</h2>
+            <p className="mt-4 max-w-xl text-pretty text-lg">
+              {mail ? "Mail of bel ons, of loop even binnen in de zaak." : "Bel ons, of loop even binnen in de zaak."} Vertel wie je bent en wanneer je kunt werken.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <a href={tel(telefoon)} className={`${KNOP} bg-black text-[var(--accent)] focus-visible:outline-black!`}>Bel {telefoon}</a>
+              {mail && <a href={mailNaar()} className={`${KNOP} border-[1.5px] border-black focus-visible:outline-black!`}>Mail je sollicitatie</a>}
+              <a href={ROUTE} target="_blank" rel="noopener noreferrer" className={`${KNOP} border-[1.5px] border-black/40 hover:border-black focus-visible:outline-black!`}>Route naar de zaak</a>
+            </div>
           </div>
         </section>
       </main>
