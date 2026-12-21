@@ -13,14 +13,13 @@ import type { Foto, Site as SiteData, Vacature } from "@/sanity/fetch";
 import { dataset, projectId } from "@/sanity/env";
 
 const EASE = [0.2, 0.7, 0.2, 1] as const;
-const LAT = 51.92857;
-const LON = 4.239316;
 
 const KNOP =
   "inline-flex h-12 items-center justify-center gap-3 rounded-full px-6 text-[13px] font-semibold uppercase tracking-[.14em] transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]";
 
 const FACEBOOK = "https://www.facebook.com/PommiesMaassluis";
-const ROUTE = `https://www.google.com/maps/dir/?api=1&destination=${LAT},${LON}`;
+// Pommies' own Google Maps listing; coordinates sent people to the café next door.
+const ROUTE = "https://maps.app.goo.gl/e1uc1KjA1c1rUKgX6";
 
 const zigzag = (x: number) => `M${x} 30l10-16 10 16 10-16 10 16`;
 const tel = (t: string) => `tel:${t.replace(/[^\d+]/g, "")}`;
