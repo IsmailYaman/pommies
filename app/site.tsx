@@ -292,16 +292,8 @@ function Nav({ bestelUrl, mededeling, p, vacatures }: { bestelUrl: string; meded
   const { scrollY } = useScroll();
   const [solid, setSolid] = useState(false);
   const [weg, setWeg] = useState(false);
-  const [hier, setHier] = useState<string[]>([]);
   useMotionValueEvent(scrollY, "change", (y) => {
     setSolid(y > 40);
-    // Sections crossing a line at 30% of the screen; Openingstijden and Route share a row, so both can be current.
-    const lijn = innerHeight * 0.3;
-    const nu = ["menu", "tijden", "route"].filter((id) => {
-      const r = document.getElementById(id)?.getBoundingClientRect();
-      return !!r && r.top <= lijn && r.bottom > lijn;
-    });
-    setHier((oud) => (oud.join() === nu.join() ? oud : nu));
     // Phones: once the menu's category bar is stuck at the top, the header steps aside so the list gets the room.
     const balk = document.querySelector("[data-chipbalk]")?.getBoundingClientRect();
     const menu = document.getElementById("menu")?.getBoundingClientRect();
@@ -327,8 +319,7 @@ function Nav({ bestelUrl, mededeling, p, vacatures }: { bestelUrl: string; meded
           className={`transition-opacity duration-500 ${!p && !solid ? "max-md:invisible max-md:opacity-0" : ""}`}><Logo className="h-8 sm:h-9" /></a>
         <nav aria-label="Hoofdmenu" className="ml-auto hidden gap-8 text-[13px] font-semibold uppercase tracking-[.14em] lg:flex">
           {([["menu", "Menu"], ["tijden", "Openingstijden"], ["route", "Route"]] as const).map(([id, label]) => (
-            <a key={id} href={`${p}#${id}`} aria-current={hier.includes(id) ? "location" : undefined}
-              className={`inline-flex min-h-11 items-center hover:text-[var(--accent)] ${hier.includes(id) ? "text-[var(--accent)]" : ""}`}>{label}</a>
+            <a key={id} href={`${p}#${id}`} className="inline-flex min-h-11 items-center hover:text-[var(--accent)]">{label}</a>
           ))}
           <a href="/werken-bij" aria-label={vacatures ? `Werken bij, ${vacatures} ${vacatures === 1 ? "vacature" : "vacatures"}` : undefined}
             className="inline-flex min-h-11 items-center gap-2 hover:text-[var(--accent)]">
@@ -666,7 +657,7 @@ function Kaart({ menu, uitleg, productUitleg, bestelUrl, reduce }: {
     </a>
   ));
   return (
-    <section id="menu" data-lenis-prevent-wheel aria-labelledby="menu-titel" className="mx-auto grid max-w-[1200px] scroll-mt-20 gap-12 px-5 py-[14svh] sm:px-8 md:grid-cols-[1fr_1.4fr] xl:grid-cols-[320px_1fr]">
+    <section id="menu" aria-labelledby="menu-titel" className="mx-auto grid max-w-[1200px] scroll-mt-20 gap-12 px-5 py-[14svh] sm:px-8 md:grid-cols-[1fr_1.4fr] xl:grid-cols-[320px_1fr]">
       <div className="md:sticky md:top-28 md:self-start">
         <h2 id="menu-titel" className="font-[family-name:var(--font-kop)] text-[clamp(2.6rem,6vw,5.5rem)] uppercase leading-[.95]">Menu</h2>
         <p className="mt-5 max-w-sm text-pretty text-[var(--soft)]">Altijd de actuele prijzen en voorraad. Bestel online en haal het warm op.</p>
