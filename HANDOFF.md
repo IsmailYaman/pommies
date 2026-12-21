@@ -102,6 +102,7 @@ UI-audit (21-12-2026, branch `ui-audit`):
 - Hero op desktop: twee foto's vliegen links en rechts naast de video in. Ze staan in Studio onder Instellingen, tab "Foto's en video", veld "Foto's in de openingsvideo" (max. 2). Op de telefoon zie je ze niet.
 - Openingsvideo en stilstaand beeld: in Studio onder Instellingen, tab "Foto's en video". Ze worden via de Sanity-CDN geserveerd. Een video boven de 8 MB geeft een validatiefout, omdat elke bezoeker hem downloadt; korte clips zijn volgens Sanity prima, lange video hoort bij Mux. Leeg = de bestanden in `public/`.
 - Actiebanners hebben een veld "Soort". Een mededeling (bijv. "Dicht met kerst") is een goudkleurige balk helemaal bovenaan de site; die klapt in zodra je scrolt. Een actie is een blok boven het menu, met foto. Eén actie vult de volle breedte. Op de tv staat "Let op" bij een mededeling en "Actie" bij een actie.
+- Menu (branch `menu-compact`): Frisdranken, Sauzen, Smoothies en Milkshakes staan compact zonder foto (lijst `BIJZAAK` in `app/site.tsx`, op naam). Vanaf 1280px staan producten in 2 kolommen. De categorie waar je bent licht op in de chips.
 - Nog open: een mobiele versie van de hero-video (±1,5 MB). Daarvoor is ffmpeg nodig.
 
 Volgende stap: demo bij de klant, daarna Pro en de DNS.

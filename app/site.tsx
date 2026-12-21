@@ -453,32 +453,56 @@ function Acties({ acties }: { acties: SiteData["acties"] }) {
 }
 
 const ZICHTBAAR = 8; // items per category shown directly; the rest behind "Nog n producten"
+// Side orders get a compact list without photos. Matched on the onesix name; a new category just gets the normal list.
+const BIJZAAK = new Set(["Frisdranken", "Sauzen", "Smoothies", "Milkshakes"]);
 
 function Kaart({ menu, bestelUrl, reduce }: { menu: SiteData["menu"]; bestelUrl: string; reduce: boolean }) {
-  const item = (p: SiteData["menu"][number]["producten"][number]) => (
+  const [actief, setActief] = useState<string>();
+  const balk = useRef<HTMLElement>(null);
+  // Highlight the category crossing a thin band at ~30% of the viewport.
+  useEffect(() => {
+    const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && setActief(e.target.id)), { rootMargin: "-30% 0px -65% 0px" });
+    menu.forEach((c) => { const el = document.getElementById(c._id); if (el) io.observe(el); });
+    return () => io.disconnect();
+  }, [menu]);
+  // Keep the active chip in view on the swipeable phone bar (horizontal only, never moves the page).
+  useEffect(() => {
+    const nav = balk.current;
+    const a = nav?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (nav && a) nav.scrollTo({ left: a.offsetLeft - 20, behavior: reduce ? "auto" : "smooth" });
+  }, [actief, reduce]);
+
+  const item = (p: SiteData["menu"][number]["producten"][number], klein: boolean) => (
     <div className="flex items-center gap-4">
       {/* Cut-out PNGs from onesix; ?width= makes their CDN serve a small AVIF/WebP. Empty slot keeps names aligned. */}
-      <span className="size-14 shrink-0 sm:size-16">
-        {p.afbeelding && (
-          // eslint-disable-next-line @next/next/no-img-element -- onesix CDN already resizes
-          <img src={`${p.afbeelding}?width=128`} srcSet={`${p.afbeelding}?width=128 128w, ${p.afbeelding}?width=256 256w`} sizes="64px"
-            alt="" width={64} height={64} loading="lazy" decoding="async"
-            className={`size-full object-contain ${p.uitverkocht ? "opacity-35 grayscale" : ""}`} />
-        )}
-      </span>
+      {!klein && (
+        <span className="size-14 shrink-0 sm:size-16">
+          {p.afbeelding && (
+            // eslint-disable-next-line @next/next/no-img-element -- onesix CDN already resizes
+            <img src={`${p.afbeelding}?width=128`} srcSet={`${p.afbeelding}?width=128 128w, ${p.afbeelding}?width=256 256w`} sizes="64px"
+              alt="" width={64} height={64} loading="lazy" decoding="async"
+              className={`size-full object-contain ${p.uitverkocht ? "opacity-35 grayscale" : ""}`} />
+          )}
+        </span>
+      )}
       <div className="flex min-w-0 flex-1 items-baseline gap-3">
-        <span className={`text-lg font-medium ${p.uitverkocht ? "text-[var(--soft)] line-through" : ""}`}>{p.naam}</span>
-        <span aria-hidden className="mb-1 flex-1 border-b border-dotted border-[var(--line)]" />
+        <span className={`${klein ? "" : "text-lg"} font-medium ${p.uitverkocht ? "text-[var(--soft)] line-through" : ""}`}>{p.naam}</span>
+        <span aria-hidden className="mb-1 min-w-4 flex-1 border-b border-dotted border-[var(--line)]" />
         {p.uitverkocht ? (
           <span className="text-[13px] font-semibold uppercase tracking-[.12em] text-[var(--soft)]">Uitverkocht</span>
         ) : p.prijsCenten !== undefined && <span className="shrink-0 tabular-nums">€ {euro(p.prijsCenten)}</span>}
       </div>
     </div>
   );
-  const chip = "inline-flex min-h-11 shrink-0 items-center rounded-full border border-[var(--line)] px-4 text-[13px] font-semibold uppercase tracking-[.1em] hover:border-[var(--accent)] hover:text-[var(--accent)]";
-  const links = menu.map((c) => <a key={c._id} href={`#${c._id}`} className={chip}>{c.naam}</a>);
+  const chip = "inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-[13px] font-semibold uppercase tracking-[.1em] transition-colors";
+  const links = menu.map((c) => (
+    <a key={c._id} href={`#${c._id}`} aria-current={actief === c._id || undefined}
+      className={`${chip} ${actief === c._id ? "border-[var(--accent)] bg-[var(--accent)] text-black" : "border-[var(--line)] hover:border-[var(--accent)] hover:text-[var(--accent)]"}`}>
+      {c.naam}
+    </a>
+  ));
   return (
-    <section id="menu" aria-labelledby="menu-titel" className="mx-auto grid max-w-[1200px] scroll-mt-20 gap-12 px-5 py-[14svh] sm:px-8 md:grid-cols-[1fr_1.4fr]">
+    <section id="menu" aria-labelledby="menu-titel" className="mx-auto grid max-w-[1200px] scroll-mt-20 gap-12 px-5 py-[14svh] sm:px-8 md:grid-cols-[1fr_1.4fr] xl:grid-cols-[320px_1fr]">
       <div className="md:sticky md:top-28 md:self-start">
         <h2 id="menu-titel" className="font-[family-name:var(--font-kop)] text-[clamp(2.6rem,6vw,5.5rem)] uppercase leading-[.95]">Menu</h2>
         <p className="mt-5 max-w-sm text-[var(--soft)]">Altijd de actuele prijzen. Bestel online en haal je bestelling warm op.</p>
@@ -486,29 +510,34 @@ function Kaart({ menu, bestelUrl, reduce }: { menu: SiteData["menu"]; bestelUrl:
         <nav aria-label="Menucategorieën" className="mt-8 flex max-w-sm flex-wrap gap-2 max-md:hidden">{links}</nav>
         <div className="mt-8 hidden max-w-sm md:block"><Band reduce={reduce} /></div>
       </div>
-      <div className="grid gap-14">
+      <div className="grid min-w-0 gap-14">
         {/* Phones: one swipeable row of categories that sticks under the header while you scroll the menu. */}
-        <nav aria-label="Menucategorieën" className="sticky top-16 z-20 -mx-5 -mb-8 flex gap-2 overflow-x-auto bg-[var(--bg)]/95 px-5 py-2 backdrop-blur-md [scrollbar-width:none] md:hidden">{links}</nav>
-        {menu.map((c) => (
-          <div key={c._id} id={c._id} className="scroll-mt-36 md:scroll-mt-24">
-            <motion.h3 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-60px" }} transition={{ duration: 0.9, ease: EASE }}
-              className="font-[family-name:var(--font-kop)] text-3xl uppercase text-[var(--accent)]">
-              {c.naam}
-            </motion.h3>
-            <ul className="mt-5 grid gap-4">
-              {c.producten.slice(0, ZICHTBAAR).map((p) => <li key={p._key}>{item(p)}</li>)}
-            </ul>
-            {c.producten.length > ZICHTBAAR && (
-              <details className="group mt-4">
-                <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-[13px] font-semibold uppercase tracking-[.14em] text-[var(--accent)] [&::-webkit-details-marker]:hidden">
-                  <span className="group-open:hidden">Nog {c.producten.length - ZICHTBAAR} producten</span>
-                  <span className="hidden group-open:inline">Minder tonen</span>
-                </summary>
-                <ul className="mt-4 grid gap-4">{c.producten.slice(ZICHTBAAR).map((p) => <li key={p._key}>{item(p)}</li>)}</ul>
-              </details>
-            )}
-          </div>
-        ))}
+        <nav ref={balk} aria-label="Menucategorieën" className="sticky top-16 z-20 -mx-5 -mb-8 flex gap-2 overflow-x-auto bg-[var(--bg)]/95 px-5 py-2 backdrop-blur-md [scrollbar-width:none] md:hidden">{links}</nav>
+        {menu.map((c) => {
+          const klein = BIJZAAK.has(c.naam);
+          // Wide screens: two columns. Side orders also on the full-width small-tablet layout.
+          const lijst = `grid xl:grid-cols-2 xl:gap-x-10 ${klein ? "gap-y-3 sm:max-md:grid-cols-2 sm:max-md:gap-x-10" : "gap-4"}`;
+          return (
+            <div key={c._id} id={c._id} className="scroll-mt-36 md:scroll-mt-24">
+              <motion.h3 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-60px" }} transition={{ duration: 0.9, ease: EASE }}
+                className="font-[family-name:var(--font-kop)] text-3xl uppercase text-[var(--accent)]">
+                {c.naam}
+              </motion.h3>
+              <ul className={`mt-5 ${lijst}`}>
+                {c.producten.slice(0, ZICHTBAAR).map((p) => <li key={p._key}>{item(p, klein)}</li>)}
+              </ul>
+              {c.producten.length > ZICHTBAAR && (
+                <details className="group mt-4">
+                  <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-[13px] font-semibold uppercase tracking-[.14em] text-[var(--accent)] [&::-webkit-details-marker]:hidden">
+                    <span className="group-open:hidden">Nog {c.producten.length - ZICHTBAAR} producten</span>
+                    <span className="hidden group-open:inline">Minder tonen</span>
+                  </summary>
+                  <ul className={`mt-4 ${lijst}`}>{c.producten.slice(ZICHTBAAR).map((p) => <li key={p._key}>{item(p, klein)}</li>)}</ul>
+                </details>
+              )}
+            </div>
+          );
+        })}
       </div>
     </section>
   );
