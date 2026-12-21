@@ -248,8 +248,8 @@ function Snel() {
   return (
     <section aria-label="Snel naar" className="border-b border-[var(--line)]">
       <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-x-6 gap-y-3 px-5 py-5 sm:px-8">
-        <a href="#tijden" className="inline-flex min-h-11 items-center text-[var(--soft)] underline-offset-4 hover:text-[var(--ink)] hover:underline">Alle openingstijden</a>
-        <span className="text-[var(--soft)] max-sm:hidden">Koningshoek, Maassluis</span>
+        <span className="text-[var(--soft)]">Koningshoek, Maassluis</span>
+        <a href="#tijden" className="inline-flex min-h-11 items-center text-[var(--soft)] underline-offset-4 hover:text-[var(--ink)] hover:underline max-sm:ml-auto">Alle openingstijden</a>
         <div className="flex gap-3 max-md:hidden sm:ml-auto">
           <a href={ROUTE} target="_blank" rel="noopener noreferrer" className={`${KNOP} h-11 border-[1.5px] border-[var(--line)] px-5 text-[12px] hover:border-[var(--accent)]`}>Route</a>
         </div>
@@ -501,7 +501,8 @@ function Lightbox({ fotos, start, sluit }: { fotos: Foto[]; start: number; sluit
 function WerkenBij({ tekst, vacatures }: { tekst: string; vacatures: Vacature[] }) {
   return (
     <section id="werken-bij" aria-labelledby="werken-titel" className="mx-auto max-w-[1200px] scroll-mt-20 px-5 pb-[12svh] sm:px-8">
-      <div className="grid gap-10 border-t border-[var(--line)] pt-[10svh] md:grid-cols-[1fr_1.15fr] md:gap-16">
+      {/* No top rule: the marquee right above already closes the previous section. */}
+      <div className="grid gap-10 pt-[10svh] md:grid-cols-[1fr_1.15fr] md:gap-16">
         <div>
           <h2 id="werken-titel" className="font-[family-name:var(--font-kop)] text-[clamp(2.6rem,6vw,5.5rem)] uppercase leading-[.95]">Werken bij Pommies</h2>
           <p className="mt-5 max-w-md text-pretty text-lg text-[var(--soft)]">{tekst}</p>
