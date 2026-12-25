@@ -25,7 +25,7 @@ export type Site = { settings: Settings | null; acties: Actie[]; menu: Categorie
 const FOTO = `_key, alt, asset, crop, hotspot, "breedte": asset->metadata.dimensions.width, "hoogte": asset->metadata.dimensions.height`;
 
 const actief = (waar: "website" | "tv") =>
-  `*[_type == "actie" && "${waar}" in toonOp && (!defined(tot) || dateTime(tot + "T23:59:59Z") >= now())]
+  `*[_type == "actie" && "${waar}" in toonOp && (!defined(tot) || dateTime(tot + "T23:59:59Z") >= dateTime(now()))]
     | order(_createdAt desc) { _id, soort, titel, tekst, "afbeelding": afbeelding.asset->url }`;
 
 /** Everything the one-pager needs. Studio edits show up within about a minute; a menu sync revalidates the "menu" tag. */
@@ -46,7 +46,7 @@ export async function getSite(): Promise<Site> {
     },
     "acties": ${actief("website")},
     "menu": *[_type == "menuCategorie" && inOnesix] | order(volgorde asc) { _id, naam, producten },
-    "vacatures": *[_type == "vacature" && !(_id in path("drafts.**")) && (!defined(tot) || dateTime(tot + "T23:59:59Z") >= now())] | order(_createdAt asc) { _id, titel, soort, tekst }
+    "vacatures": *[_type == "vacature" && !(_id in path("drafts.**")) && (!defined(tot) || dateTime(tot + "T23:59:59Z") >= dateTime(now()))] | order(_createdAt asc) { _id, titel, soort, tekst }
   }`);
 }
 
