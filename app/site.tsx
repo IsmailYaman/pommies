@@ -423,8 +423,7 @@ function HeroLagen({ s, verhaal, reduce, kop, telefoon, bestelUrl, tijden, dicht
 
 /**
  * Sfeerfoto that flies in from the side while the hero video shrinks into a card. They land on a diagonal:
- * a small one top-left, above the headline, and a large one bottom-right, so neither covers the text.
- * The top-left one is sized by screen height and skipped on short screens, where the headline fills the left anyway.
+ * one top-left that may overlap the card and the top of the headline (the text layer stays on top), and one bottom-right.
  */
 function ZijFoto({ foto, p, links }: { foto: Foto; p: MotionValue<number>; links: boolean }) {
   // Ease out: fast entry, soft landing next to the card.
@@ -433,7 +432,7 @@ function ZijFoto({ foto, p, links }: { foto: Foto; p: MotionValue<number>; links
   const opacity = useTransform(p, [0.3, 0.55], [0, 1]);
   return (
     <motion.div style={{ x, rotate, opacity }}
-      className={`absolute aspect-[3/4] overflow-hidden rounded-2xl shadow-2xl will-change-transform ${links ? "left-[5vw] top-[8svh] h-[28svh] [@media(max-height:860px)]:hidden" : "bottom-[8svh] right-[3vw] w-[22vw] max-w-[360px]"}`}>
+      className={`absolute aspect-[3/4] overflow-hidden rounded-2xl shadow-2xl will-change-transform ${links ? "left-[6vw] top-[10svh] h-[40svh]" : "bottom-[8svh] right-[3vw] w-[22vw] max-w-[360px]"}`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- Sanity CDN crops and resizes */}
       <img src={fotoUrl.image(bron(foto)).width(700).height(933).fit("crop").auto("format").url()} alt={foto.alt ?? ""}
         width={700} height={933} loading="lazy" decoding="async" className="h-full w-full object-cover" />
