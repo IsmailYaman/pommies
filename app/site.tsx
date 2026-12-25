@@ -17,14 +17,15 @@ const EASE = [0.2, 0.7, 0.2, 1] as const;
 const KNOP =
   "inline-flex h-12 items-center justify-center gap-3 rounded-full px-6 text-[13px] font-semibold uppercase tracking-[.14em] transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]";
 
-const FACEBOOK = "https://www.facebook.com/PommiesMaassluis";
 // Pommies' own Google Maps listing; coordinates sent people to the café next door.
 const ROUTE = "https://maps.app.goo.gl/e1uc1KjA1c1rUKgX6";
 
 const zigzag = (x: number) => `M${x} 30l10-16 10 16 10-16 10 16`;
 const tel = (t: string) => `tel:${t.replace(/[^\d+]/g, "")}`;
 
+// Fallbacks for texts the owner edits in Studio; the site still reads well with an empty Studio.
 const WERKEN = "Kom ons team versterken. Geen ervaring nodig, wel zin om hard te werken en lol te hebben.";
+const GEEN_VACATURES = "Er staan nu geen vacatures open. Een open sollicitatie is altijd welkom.";
 
 /** Values every page needs, with fallbacks for an empty Studio. */
 function basis(data: SiteData) {
@@ -54,17 +55,17 @@ export function Site({ data }: { data: SiteData }) {
   return (
     <Schil data={data} thuis skip={["#menu", "Naar het menu"]}>
       <main id="top">
-        <Hero kop={info.kop} telefoon={info.telefoon} bestelUrl={info.bestelUrl} tijden={info.tijden} dicht={info.dicht} fotos={s.heroFotos ?? []} reduce={reduce}
+        <Hero kop={info.kop} ondertitel={s.ondertitel ?? "Snackbar · Maassluis"} telefoon={info.telefoon} bestelUrl={info.bestelUrl} tijden={info.tijden} dicht={info.dicht} fotos={s.heroFotos ?? []} reduce={reduce}
           video={s.heroVideo ?? "/hero.mp4"} poster={s.heroPoster} />
         <Snel tijden={info.tijden} dicht={info.dicht} />
         {blokken.length > 0 && <Acties acties={blokken} />}
-        <Kaart menu={menu} uitleg={uitleg} productUitleg={productUitleg} bestelUrl={info.bestelUrl} reduce={reduce} />
+        <Kaart menu={menu} intro={s.menuIntro ?? "Altijd de actuele prijzen en voorraad. Bestel online en haal het warm op."} uitleg={uitleg} productUitleg={productUitleg} bestelUrl={info.bestelUrl} reduce={reduce} />
         {/* The intro sentence comes after the prices: hungry visitors see the menu first. */}
         <div className="mx-auto max-w-[1440px] px-5 sm:px-8"><Band reduce={reduce} /></div>
         <Statement tekst={info.intro} />
         <Sfeer fotos={s.sfeerfotos ?? []} reduce={reduce} />
         <Info {...info} routeTip={s.routeTip} goedOmTeWeten={s.goedOmTeWeten ?? []} />
-        <WerkenBij tekst={s.werkenBij ?? WERKEN} vacatures={data.vacatures} />
+        <WerkenBij tekst={s.werkenBij ?? WERKEN} geen={s.geenVacatures ?? GEEN_VACATURES} vacatures={data.vacatures} />
       </main>
     </Schil>
   );
@@ -73,7 +74,7 @@ export function Site({ data }: { data: SiteData }) {
 /** The frame every page shares: colours, smooth scroll, header, closing order block, footer and the phone bar. */
 function Schil({ data, thuis = false, skip, children }: { data: SiteData; thuis?: boolean; skip: [string, string]; children: ReactNode }) {
   const reduce = useReducedMotion() ?? false;
-  const { telefoon, bestelUrl } = basis(data);
+  const { s, telefoon, bestelUrl } = basis(data);
   const mededeling = data.acties.find((a) => a.soort === "mededeling"); // newest one; one bar is enough
   const p = thuis ? "" : "/"; // on other pages, section links go back to the one-pager
   return (
@@ -88,13 +89,13 @@ function Schil({ data, thuis = false, skip, children }: { data: SiteData; thuis?
         <footer className="px-5 py-12 text-center text-sm text-[var(--soft)]">
           {/* End on ordering, not on hiring. */}
           <div className="mb-14 flex flex-col items-center gap-5 text-[var(--ink)]">
-            <p className="font-[family-name:var(--font-kop)] text-[clamp(2rem,5vw,3.5rem)] uppercase leading-none">Trek gekregen?</p>
+            <p className="font-[family-name:var(--font-kop)] text-[clamp(2rem,5vw,3.5rem)] uppercase leading-none">{s.slotKop ?? "Trek gekregen?"}</p>
             <Bestel url={bestelUrl} className="bg-[var(--accent)] text-black" />
           </div>
           <Logo className="mx-auto h-10" />
-          <p className="mt-4 text-pretty">Snackbar Pommies · Koningshoek, Maassluis · KvK 34100647</p>
+          <p className="mt-4 text-pretty">{s.footerTekst ?? "Snackbar Pommies · Koningshoek, Maassluis · KvK 34100647"}</p>
           <nav aria-label="Footer" className="mt-3 flex flex-wrap justify-center gap-x-6">
-            {[[tel(telefoon), `Bel ${telefoon}`], [`${p}#tijden`, "Openingstijden"], [FACEBOOK, "Facebook"], ["/werken-bij", "Werken bij Pommies"]].map(([href, label]) => (
+            {[[tel(telefoon), `Bel ${telefoon}`], [`${p}#tijden`, "Openingstijden"], [s.facebook ?? "https://www.facebook.com/PommiesMaassluis", "Facebook"], ["/werken-bij", "Werken bij Pommies"]].map(([href, label]) => (
               <a key={href} href={href} {...(href.startsWith("http") && { target: "_blank", rel: "noopener noreferrer" })}
                 className="inline-flex min-h-11 items-center underline-offset-4 hover:text-[var(--ink)] hover:underline">{label}</a>
             ))}
@@ -135,7 +136,7 @@ export function WerkenBijPagina({ data }: { data: SiteData }) {
                 {v.tekst && <p className="whitespace-pre-line text-pretty text-lg leading-relaxed text-[var(--soft)]">{v.tekst}</p>}
               </article>
             )) : (
-              <p className="border-t border-[var(--line)] py-10 text-lg">Er staan nu geen vacatures open. Een open sollicitatie is altijd welkom.</p>
+              <p className="border-t border-[var(--line)] py-10 text-lg">{s.geenVacatures ?? GEEN_VACATURES}</p>
             )}
           </div>
         </section>
@@ -155,7 +156,7 @@ export function WerkenBijPagina({ data }: { data: SiteData }) {
           <div className="flex flex-col justify-center px-6 py-10 sm:px-12 sm:py-14 md:min-h-[340px]">
             <h2 id="solliciteren-titel" className={`${kop} text-[clamp(2.4rem,5vw,4rem)] leading-none`}>Zo solliciteer je</h2>
             <p className="mt-4 max-w-xl text-pretty text-lg">
-              {mail ? "Mail of bel ons, of loop even binnen in de zaak." : "Bel ons, of loop even binnen in de zaak."} Vertel wie je bent en wanneer je kunt werken.
+              {s.solliciterenTekst ?? `${mail ? "Mail of bel ons" : "Bel ons"}, of loop even binnen in de zaak. Vertel wie je bent en wanneer je kunt werken.`}
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <a href={tel(telefoon)} className={`${KNOP} bg-black text-[var(--accent)] focus-visible:outline-black!`}>Bel {telefoon}</a>
@@ -335,8 +336,8 @@ function Nav({ bestelUrl, mededeling, p, vacatures }: { bestelUrl: string; meded
   );
 }
 
-function Hero({ kop, telefoon, bestelUrl, tijden, dicht, fotos, reduce, video, poster }: {
-  kop: string; telefoon: string; bestelUrl: string; tijden: Tijd[]; dicht: string[]; fotos: Foto[]; reduce: boolean; video: string; poster?: string;
+function Hero({ kop, ondertitel, telefoon, bestelUrl, tijden, dicht, fotos, reduce, video, poster }: {
+  kop: string; ondertitel: string; telefoon: string; bestelUrl: string; tijden: Tijd[]; dicht: string[]; fotos: Foto[]; reduce: boolean; video: string; poster?: string;
 }) {
   const ref = useRef<HTMLElement>(null);
   // Scroll story (video shrinks into a card, headline moves up) only on tablet and up: on a phone it would
@@ -352,14 +353,14 @@ function Hero({ kop, telefoon, bestelUrl, tijden, dicht, fotos, reduce, video, p
         {/* Keyed on `verhaal`: Motion runs these opacities as accelerated scroll animations that keep the ranges
             from their first render, so the layers must remount when the media query flips after hydration. */}
         <HeroLagen key={String(verhaal)} s={scrollYProgress} verhaal={verhaal} reduce={reduce}
-          kop={kop} telefoon={telefoon} bestelUrl={bestelUrl} tijden={tijden} dicht={dicht} fotos={fotos} video={video} poster={still} />
+          kop={kop} ondertitel={ondertitel} telefoon={telefoon} bestelUrl={bestelUrl} tijden={tijden} dicht={dicht} fotos={fotos} video={video} poster={still} />
       </div>
     </section>
   );
 }
 
-function HeroLagen({ s, verhaal, reduce, kop, telefoon, bestelUrl, tijden, dicht, fotos, video, poster }: {
-  s: MotionValue<number>; verhaal: boolean; reduce: boolean; kop: string; telefoon: string; bestelUrl: string; tijden: Tijd[]; dicht: string[]; fotos: Foto[];
+function HeroLagen({ s, verhaal, reduce, kop, ondertitel, telefoon, bestelUrl, tijden, dicht, fotos, video, poster }: {
+  s: MotionValue<number>; verhaal: boolean; reduce: boolean; kop: string; ondertitel: string; telefoon: string; bestelUrl: string; tijden: Tijd[]; dicht: string[]; fotos: Foto[];
   video: string; poster: string;
 }) {
   // The card is small by 0.55, so the two side photos (0.3–0.75) fly in around it. A spring on top of the scroll
@@ -393,7 +394,7 @@ function HeroLagen({ s, verhaal, reduce, kop, telefoon, bestelUrl, tijden, dicht
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, ease: EASE, delay: 0.15 }}
         className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3">
         <OpenBadge tijden={tijden} dicht={dicht} />
-        <p className="text-[12px] font-semibold uppercase tracking-[.18em] text-[var(--accent)] sm:text-sm">Snackbar · Maassluis</p>
+        <p className="text-[12px] font-semibold uppercase tracking-[.18em] text-[var(--accent)] sm:text-sm">{ondertitel}</p>
       </motion.div>
       {/* Logo is the name; it wipes in from left to right like handwriting. */}
       <h1>
@@ -542,7 +543,7 @@ function Lightbox({ fotos, start, sluit }: { fotos: Foto[]; start: number; sluit
 }
 
 /** Teaser on the one-pager: the open vacancies as rows; the full texts and how to apply live on /werken-bij. */
-function WerkenBij({ tekst, vacatures }: { tekst: string; vacatures: Vacature[] }) {
+function WerkenBij({ tekst, geen, vacatures }: { tekst: string; geen: string; vacatures: Vacature[] }) {
   return (
     <section id="werken-bij" aria-labelledby="werken-titel" className="mx-auto max-w-[1200px] scroll-mt-20 px-5 pb-[12svh] sm:px-8">
       <div className="grid gap-10 border-t border-[var(--line)] pt-[10svh] md:grid-cols-[1fr_1.15fr] md:gap-16">
@@ -567,7 +568,7 @@ function WerkenBij({ tekst, vacatures }: { tekst: string; vacatures: Vacature[] 
             </ul>
           ) : (
             <>
-              <p className="text-lg">Er staan nu geen vacatures open. Een open sollicitatie is altijd welkom.</p>
+              <p className="text-lg">{geen}</p>
               <a href="/werken-bij" className={`${KNOP} mt-6 border-[1.5px] border-[var(--accent)] text-[var(--accent)]`}>Zo solliciteer je <Pijl /></a>
             </>
           )}
@@ -601,8 +602,8 @@ function Acties({ acties }: { acties: SiteData["acties"] }) {
 // Side orders get a compact list without photos. Matched on the onesix name; a new category just gets the normal list.
 const BIJZAAK = new Set(["Frisdranken", "Sauzen", "Smoothies", "Milkshakes"]);
 
-function Kaart({ menu, uitleg, productUitleg, bestelUrl, reduce }: {
-  menu: SiteData["menu"]; uitleg: Record<string, string>; productUitleg: Record<string, string>; bestelUrl: string; reduce: boolean;
+function Kaart({ menu, intro, uitleg, productUitleg, bestelUrl, reduce }: {
+  menu: SiteData["menu"]; intro: string; uitleg: Record<string, string>; productUitleg: Record<string, string>; bestelUrl: string; reduce: boolean;
 }) {
   const [actief, setActief] = useState<string>();
   const balk = useRef<HTMLElement>(null);
@@ -660,7 +661,7 @@ function Kaart({ menu, uitleg, productUitleg, bestelUrl, reduce }: {
     <section id="menu" aria-labelledby="menu-titel" className="mx-auto grid max-w-[1200px] scroll-mt-20 gap-12 px-5 py-[14svh] sm:px-8 md:grid-cols-[1fr_1.4fr] xl:grid-cols-[320px_1fr]">
       <div className="md:sticky md:top-28 md:self-start">
         <h2 id="menu-titel" className="font-[family-name:var(--font-kop)] text-[clamp(2.6rem,6vw,5.5rem)] uppercase leading-[.95]">Menu</h2>
-        <p className="mt-5 max-w-sm text-pretty text-[var(--soft)]">Altijd de actuele prijzen en voorraad. Bestel online en haal het warm op.</p>
+        <p className="mt-5 max-w-sm text-pretty text-[var(--soft)]">{intro}</p>
         <Bestel url={bestelUrl} className="mt-6 bg-[var(--accent)] text-black" />
         <nav aria-label="Menucategorieën" className="mt-8 flex max-w-sm flex-wrap gap-2 max-md:hidden">{links}</nav>
         <div className="mt-8 hidden max-w-sm md:block"><Band reduce={reduce} /></div>
@@ -742,11 +743,12 @@ function Info({ telefoon, adres, tijden, dicht, routeTip, goedOmTeWeten }: {
             <p className="mt-5 text-lg text-[var(--soft)]">Bel ons voor de actuele openingstijden.</p>
           )}
           {extraDicht.length > 0 && <p className="mt-4 text-pretty">Extra gesloten: {extraDicht.join(", ")}.</p>}
-          <h2 className={`${kop} mt-12`}>Goed om te weten</h2>
-          <ul className="mt-5 grid gap-2 text-lg">
-            {goedOmTeWeten.map((r) => <li key={r} className="text-pretty">{r}</li>)}
-            <li className="text-pretty">Allergieën? Vraag het ons, we helpen je graag.</li>
-          </ul>
+          {goedOmTeWeten.length > 0 && <>
+            <h2 className={`${kop} mt-12`}>Goed om te weten</h2>
+            <ul className="mt-5 grid gap-2 text-lg">
+              {goedOmTeWeten.map((r) => <li key={r} className="text-pretty">{r}</li>)}
+            </ul>
+          </>}
           <h2 className={`${kop} mt-12`}>Contact</h2>
           <address className="mt-5 grid gap-2 text-lg not-italic">
             <span className="whitespace-pre-line">{adres}</span>

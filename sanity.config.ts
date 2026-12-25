@@ -32,11 +32,11 @@ export default defineConfig({
           .title("Pommies")
           .items([
             S.listItem()
-              .title("Instellingen en openingstijden")
+              .title("Website: teksten, foto's en tijden")
               .icon(CogIcon)
               .child(S.document().schemaType("settings").documentId("settings").title("Instellingen")),
             S.divider(),
-            S.documentTypeListItem("actie").title("Actiebanners"),
+            S.documentTypeListItem("actie").title("Mededelingen en acties"),
             S.documentTypeListItem("vacature").title("Vacatures"),
             S.documentTypeListItem("tv").title("Tv's"),
             S.divider(),
