@@ -142,14 +142,17 @@ export function WerkenBijPagina({ data }: { data: SiteData }) {
 
         {/* One place to apply instead of a phone button on every card. Photo from Studio, else a sfeerfoto. */}
         <section aria-labelledby="solliciteren-titel" className="mt-[8svh] grid overflow-hidden rounded-3xl bg-[var(--accent)] text-black md:grid-cols-[1.3fr_1fr]">
+          {/* The text sets the panel height; the photo fills its column (absolute), so a tall photo never adds empty gold. */}
           {foto && (
-            // eslint-disable-next-line @next/next/no-img-element -- Sanity CDN crops and resizes
-            <img src={fotoUrl.image(bron(foto)).width(900).height(900).fit("crop").auto("format").url()}
-              srcSet={[600, 900].map((w) => `${fotoUrl.image(bron(foto)).width(w).height(w).fit("crop").auto("format").url()} ${w}w`).join(", ")}
-              sizes="(min-width: 768px) 40vw, 100vw" alt={foto.alt ?? ""} width={900} height={900} loading="lazy" decoding="async"
-              className="aspect-[16/10] w-full object-cover md:order-last md:aspect-auto md:h-full" />
+            <div className="relative aspect-[16/10] md:order-last md:aspect-auto">
+              {/* eslint-disable-next-line @next/next/no-img-element -- Sanity CDN crops and resizes */}
+              <img src={fotoUrl.image(bron(foto)).width(900).height(900).fit("crop").auto("format").url()}
+                srcSet={[600, 900].map((w) => `${fotoUrl.image(bron(foto)).width(w).height(w).fit("crop").auto("format").url()} ${w}w`).join(", ")}
+                sizes="(min-width: 768px) 40vw, 100vw" alt={foto.alt ?? ""} width={900} height={900} loading="lazy" decoding="async"
+                className="absolute inset-0 size-full object-cover object-[50%_30%]" />
+            </div>
           )}
-          <div className="px-6 py-10 sm:px-12 sm:py-14">
+          <div className="flex flex-col justify-center px-6 py-10 sm:px-12 sm:py-14 md:min-h-[340px]">
             <h2 id="solliciteren-titel" className={`${kop} text-[clamp(2.4rem,5vw,4rem)] leading-none`}>Zo solliciteer je</h2>
             <p className="mt-4 max-w-xl text-pretty text-lg">
               {mail ? "Mail of bel ons, of loop even binnen in de zaak." : "Bel ons, of loop even binnen in de zaak."} Vertel wie je bent en wanneer je kunt werken.
