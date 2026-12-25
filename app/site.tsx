@@ -595,7 +595,6 @@ function Acties({ acties }: { acties: SiteData["acties"] }) {
   );
 }
 
-const ZICHTBAAR = 8; // items per category shown directly; the rest behind "Nog n producten"
 // Side orders get a compact list without photos. Matched on the onesix name; a new category just gets the normal list.
 const BIJZAAK = new Set(["Frisdranken", "Sauzen", "Smoothies", "Milkshakes"]);
 
@@ -699,17 +698,8 @@ function Kaart({ menu, uitleg, productUitleg, bestelUrl, reduce }: {
               </div>
               {uitleg[c._id] && <p className="mt-1 text-pretty text-[var(--soft)]">{uitleg[c._id]}</p>}
               <ul className={`mt-5 ${lijst}`}>
-                {c.producten.slice(0, ZICHTBAAR).map((p) => <li key={p._key}>{item(p, klein)}</li>)}
+                {c.producten.map((p) => <li key={p._key}>{item(p, klein)}</li>)}
               </ul>
-              {c.producten.length > ZICHTBAAR && (
-                <details className="group mt-4">
-                  <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-[13px] font-semibold uppercase tracking-[.14em] text-[var(--accent)] [&::-webkit-details-marker]:hidden">
-                    <span className="group-open:hidden">Nog {c.producten.length - ZICHTBAAR} producten</span>
-                    <span className="hidden group-open:inline">Minder tonen</span>
-                  </summary>
-                  <ul className={`mt-4 ${lijst}`}>{c.producten.slice(ZICHTBAAR).map((p) => <li key={p._key}>{item(p, klein)}</li>)}</ul>
-                </details>
-              )}
             </div>
           );
         })}
