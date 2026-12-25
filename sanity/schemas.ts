@@ -18,6 +18,7 @@ export const settings = defineType({
   // Tabs follow the page from top to bottom, so the owner finds a text where he sees it on the site.
   groups: [
     { name: "contact", title: "Contact en bestellen", default: true },
+    { name: "social", title: "Social media" },
     { name: "bovenaan", title: "Bovenaan (video)" },
     { name: "menu", title: "Menu" },
     { name: "overOns", title: "Over Pommies en foto's" },
@@ -30,7 +31,8 @@ export const settings = defineType({
     defineField({ name: "intro", title: "Introtekst", type: "text", group: "overOns", rows: 3 }),
     defineField({ name: "telefoon", title: "Telefoon", type: "string", group: "contact", initialValue: "+31105916760" }),
     defineField({ name: "adres", title: "Adres", type: "text", group: "contact", rows: 2, initialValue: "Koningshoek 92295\n3144 BA Maassluis" }),
-    defineField({ name: "facebook", title: "Facebook-pagina", type: "url", group: "contact", initialValue: "https://www.facebook.com/PommiesMaassluis" }),
+    defineField({ name: "facebook", title: "Facebook", type: "url", group: "social", description: "Leeg = niet tonen", initialValue: "https://www.facebook.com/PommiesMaassluis" }),
+    defineField({ name: "instagram", title: "Instagram", type: "url", group: "social", description: "Leeg = niet tonen", initialValue: "https://www.instagram.com/_pommies/" }),
     defineField({ name: "ondertitel", title: "Regel boven het logo", type: "string", group: "bovenaan", description: "Bijv. 'Snackbar · Maassluis'", validation: (r) => r.max(40) }),
     defineField({ name: "menuIntro", title: "Tekst onder 'Menu'", type: "text", rows: 2, group: "menu" }),
     defineField({ name: "solliciterenTekst", title: "Tekst bij 'Zo solliciteer je'", type: "text", rows: 2, group: "werken" }),

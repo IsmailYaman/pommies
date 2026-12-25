@@ -5,13 +5,13 @@ const DAG: Record<string, string> = {
   vrijdag: "Friday", zaterdag: "Saturday", zondag: "Sunday",
 };
 
-type Info = { telefoon?: string; adres?: string; bestelUrl?: string; openingstijden?: Tijd[] };
+type Info = { telefoon?: string; adres?: string; bestelUrl?: string; openingstijden?: Tijd[]; facebook?: string; instagram?: string };
 
 /**
  * schema.org Restaurant for Google (hours, address, phone in search and Maps). Hours come from Studio.
  * Past midnight stays one entry (closes < opens), which is how Google reads late hours.
  */
-export function restaurantJsonLd({ telefoon, adres, bestelUrl, openingstijden = [] }: Info) {
+export function restaurantJsonLd({ telefoon, adres, bestelUrl, openingstijden = [], facebook, instagram }: Info) {
   const [straat, plaatsRegel = ""] = (adres ?? "").split("\n").map((r) => r.trim());
   const plaats = plaatsRegel.match(/^(\d{4}\s?[A-Z]{2})\s+(.+)$/);
   return {
@@ -22,6 +22,7 @@ export function restaurantJsonLd({ telefoon, adres, bestelUrl, openingstijden = 
     image: "https://pommies.nl/hero-poster.jpg",
     servesCuisine: ["Friet", "Burgers", "Snacks"],
     hasMenu: "https://pommies.nl/#menu",
+    ...((facebook || instagram) && { sameAs: [facebook, instagram].filter(Boolean) }), // social profiles, for Google
     ...(telefoon && { telephone: telefoon.replace(/[^\d+]/g, "").replace(/^0/, "+31") }),
     ...(bestelUrl && { potentialAction: { "@type": "OrderAction", target: bestelUrl } }),
     ...(straat && {

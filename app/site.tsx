@@ -95,7 +95,9 @@ function Schil({ data, thuis = false, skip, children }: { data: SiteData; thuis?
           <Logo className="mx-auto h-10" />
           <p className="mt-4 text-pretty">{s.footerTekst ?? "Snackbar Pommies · Koningshoek, Maassluis · KvK 34100647"}</p>
           <nav aria-label="Footer" className="mt-3 flex flex-wrap justify-center gap-x-6">
-            {[[tel(telefoon), `Bel ${telefoon}`], [`${p}#tijden`, "Openingstijden"], [s.facebook ?? "https://www.facebook.com/PommiesMaassluis", "Facebook"], ["/werken-bij", "Werken bij Pommies"]].map(([href, label]) => (
+            {/* Socials come from Studio; an empty field hides the link. */}
+            {([[tel(telefoon), `Bel ${telefoon}`], [`${p}#tijden`, "Openingstijden"], [s.facebook, "Facebook"], [s.instagram, "Instagram"], ["/werken-bij", "Werken bij Pommies"]]
+              .filter((l): l is [string, string] => !!l[0])).map(([href, label]) => (
               <a key={href} href={href} {...(href.startsWith("http") && { target: "_blank", rel: "noopener noreferrer" })}
                 className="inline-flex min-h-11 items-center underline-offset-4 hover:text-[var(--ink)] hover:underline">{label}</a>
             ))}
