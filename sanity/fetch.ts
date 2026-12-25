@@ -42,7 +42,7 @@ export async function getSite(): Promise<Site> {
       "heroVideo": heroVideo.asset->url, "heroPoster": heroPoster.asset->url,
       "heroFotos": heroFotos[defined(asset)] { ${FOTO} },
       "sfeerfotos": sfeerfotos[defined(asset)] { ${FOTO} },
-      "werkenBijFoto": werkenBijFoto[defined(asset)] { ${FOTO} }
+      "werkenBijFoto": select(defined(werkenBijFoto.asset) => werkenBijFoto { ${FOTO} })
     },
     "acties": ${actief("website")},
     "menu": *[_type == "menuCategorie" && inOnesix] | order(volgorde asc) { _id, naam, producten },
