@@ -26,8 +26,9 @@ export type Site = { settings: Settings | null; acties: Actie[]; menu: Categorie
 
 const FOTO = `_key, alt, asset, crop, hotspot, "breedte": asset->metadata.dimensions.width, "hoogte": asset->metadata.dimensions.height`;
 
+// waar: "website" or "tv".
 const actief = (waar: "website" | "tv") =>
-  `*[_type == "actie" && "${waar}" in toonOp && (!defined(tot) || dateTime(tot + "T23:59:59Z") >= dateTime(now()))]
+  `*[_type == "actie" && "${waar}" in toonOp &&(!defined(tot) || dateTime(tot + "T23:59:59Z") >= dateTime(now()))]
     | order(_createdAt desc) { _id, soort, titel, tekst, "afbeelding": afbeelding.asset->url }`;
 
 /** Everything the one-pager needs. Studio edits show up within about a minute; a menu sync revalidates the "menu" tag. */
@@ -55,7 +56,7 @@ export async function getSite(): Promise<Site> {
 }
 
 export type Tv = {
-  tv: { naam?: string; weergave?: "lijst" | "fotos" | "carrousel"; donker?: number; achtergrond?: string; video?: string; blokken: RuwBlok[] } | null;
+  tv: { naam?: string; weergave?: "lijst" | "fotos" | "carrousel"; seconden?: number; donker?: number; achtergrond?: string; video?: string; blokken: RuwBlok[] } | null;
   acties: Actie[];
 };
 
@@ -67,14 +68,14 @@ export async function getTv(nummer: number): Promise<Tv> {
   return client.fetch(
     `{
       "tv": *[_type == "tv" && nummer == $nummer && !(_id in path("drafts.**"))][0] {
-        naam, weergave, donker, "achtergrond": achtergrond.asset->url, "video": achtergrondVideo.asset->url,
+        naam, weergave, seconden, donker, "achtergrond": achtergrond.asset->url, "video": achtergrondVideo.asset->url,
         "blokken": coalesce(blokken[] {
           _key, _type, titel, notitie,
           _type == "onesixBlok" => { "categorie": categorie->{ naam, inOnesix, producten }, "alleen": alleen[defined(product)] { product, omschrijving } },
           _type == "eigenBlok" => { "regels": regels[defined(naam)] { _key, naam, omschrijving, prijs, middel, groot } }
         }, [])
       },
-      "acties": ${actief("tv")}
+      "acties": select(*[_type == "tv" && nummer == $nummer && !(_id in path("drafts.**"))][0].meldingen == false => [], ${actief("tv")})
     }`,
     { nummer },
   );

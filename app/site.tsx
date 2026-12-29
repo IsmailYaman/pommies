@@ -3,7 +3,7 @@
 // One-pager in the dark "film" style (from klantenwerving-yamotion's film-site.tsx): everything follows the scroll
 // position; only the logo intro and the marquee move by themselves. With "reduce motion" the video is a still image.
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
-import { MotionConfig, easeInOut, easeOut, motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from "motion/react";
+import { AnimatePresence, MotionConfig, easeInOut, easeOut, motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from "motion/react";
 import { ReactLenis, useLenis } from "lenis/react";
 import { createImageUrlBuilder, type SanityImageSource } from "@sanity/image-url";
 import "lenis/dist/lenis.css";
@@ -84,7 +84,7 @@ function Schil({ data, thuis = false, skip, children }: { data: SiteData; thuis?
         className="min-h-screen bg-[var(--bg)] pb-[calc(4rem+env(safe-area-inset-bottom))] font-[family-name:var(--font-sans)] text-[var(--ink)] antialiased lg:pb-0">
         {/* Skip link: parked above the screen, slides in on keyboard focus (same size in every state). */}
         <a href={skip[0]} className="fixed left-4 top-4 z-50 -translate-y-24 rounded-full bg-[var(--accent)] px-5 py-3 text-sm font-semibold text-black transition-transform focus:translate-y-0">{skip[1]}</a>
-        <Nav bestelUrl={bestelUrl} mededeling={mededeling} p={p} vacatures={data.vacatures.length} />
+        <Nav bestelUrl={bestelUrl} p={p} vacatures={data.vacatures.length} />
         {children}
         <footer className="px-5 py-12 text-center text-sm text-[var(--soft)]">
           {/* End on ordering, not on hiring. */}
@@ -104,6 +104,7 @@ function Schil({ data, thuis = false, skip, children }: { data: SiteData; thuis?
           </nav>
         </footer>
         <Actiebalk telefoon={telefoon} bestelUrl={bestelUrl} p={p} />
+        {mededeling && <Melding m={mededeling} />}
       </div>
     </MotionConfig>
   );
@@ -254,6 +255,8 @@ const ICOON = {
   bel: "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2",
   route: "M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
   bestel: "M6 8h12l-1 12H7L6 8zM9 8V6a3 3 0 0 1 6 0v2",
+  melding: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2zM10 21h4",
+  sluit: "M6 6l12 12M18 6L6 18",
 };
 
 function Icoon({ d }: { d: string }) {
@@ -270,6 +273,47 @@ function Actiebalk({ telefoon, bestelUrl, p }: { telefoon: string; bestelUrl: st
       <a href={ROUTE} target="_blank" rel="noopener noreferrer" className={item}><Icoon d={ICOON.route} />Route</a>
       <a href={bestelUrl} target="_blank" rel="noopener" className={`${item} my-1.5 rounded-2xl bg-[var(--accent)] text-black`}><Icoon d={ICOON.bestel} />Bestel</a>
     </nav>
+  );
+}
+
+/**
+ * Announcement ("Dicht met kerst") as a card fixed bottom-right, clear of the hero buttons (phones: above the bottom bar). Closing it leaves a
+ * small "Let op" button that opens it again. Closed stays closed on later visits until the text changes.
+ */
+function Melding({ m }: { m: SiteData["acties"][number] }) {
+  const sleutel = `${m._id}:${m.titel}:${m.tekst ?? ""}`;
+  const [open, setOpen] = useState<boolean>();
+  useEffect(() => {
+    let dicht = false;
+    try { dicht = localStorage.getItem("pommies-melding") === sleutel; } catch {} // private mode: just show it
+    const t = setTimeout(() => setOpen(!dicht), 600); // after the first paint, so it arrives instead of being there
+    return () => clearTimeout(t);
+  }, [sleutel]);
+  const zet = (o: boolean) => {
+    setOpen(o);
+    try { if (o) localStorage.removeItem("pommies-melding"); else localStorage.setItem("pommies-melding", sleutel); } catch {}
+  };
+  const plek = "fixed right-3 z-40 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] sm:right-6 lg:bottom-6";
+  return (
+    <AnimatePresence mode="wait" initial={false}>
+      {open === true && (
+        <motion.aside key="kaart" aria-label="Melding" className={`${plek} left-3 max-w-sm rounded-2xl bg-[var(--accent)] p-5 pr-14 text-black shadow-[0_12px_32px_rgba(0,0,0,.45)] sm:left-auto`}
+          initial={{ opacity: 0, y: 24, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 16, transition: { duration: 0.2 } }}
+          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}>
+          <p className="flex items-center gap-2 font-[family-name:var(--font-kop)] text-2xl uppercase leading-none"><Icoon d={ICOON.melding} />{m.titel}</p>
+          {m.tekst && <p className="mt-2 text-pretty leading-snug">{m.tekst}</p>}
+          <button type="button" onClick={() => zet(false)} aria-label="Melding sluiten"
+            className="absolute right-2 top-2 grid size-11 place-items-center rounded-full hover:bg-black/10 focus-visible:outline-black!"><Icoon d={ICOON.sluit} /></button>
+        </motion.aside>
+      )}
+      {open === false && (
+        <motion.button key="knop" type="button" onClick={() => zet(true)} aria-label={`Melding openen: ${m.titel}`}
+          className={`${plek} inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--accent)] px-4 text-[13px] font-semibold uppercase tracking-[.1em] text-black shadow-[0_8px_20px_rgba(0,0,0,.4)] focus-visible:outline-black!`}
+          initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.15 } }} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}>
+          <Icoon d={ICOON.melding} /><span className="max-w-[40vw] truncate">{m.titel}</span>
+        </motion.button>
+      )}
+    </AnimatePresence>
   );
 }
 
@@ -293,7 +337,7 @@ function Snel({ tijden, dicht }: { tijden: Tijd[]; dicht: string[] }) {
   );
 }
 
-function Nav({ bestelUrl, mededeling, p, vacatures }: { bestelUrl: string; mededeling?: SiteData["acties"][number]; p: string; vacatures: number }) {
+function Nav({ bestelUrl, p, vacatures }: { bestelUrl: string; p: string; vacatures: number }) {
   const { scrollY } = useScroll();
   const [solid, setSolid] = useState(false);
   const [weg, setWeg] = useState(false);
@@ -307,17 +351,6 @@ function Nav({ bestelUrl, mededeling, p, vacatures }: { bestelUrl: string; meded
   useEffect(() => { document.documentElement.dataset.kop = weg ? "weg" : ""; }, [weg]);
   return (
     <header className={`fixed inset-x-0 top-0 z-30 transition-[background-color,translate] duration-500 ${solid ? "bg-[var(--bg)]/80 backdrop-blur-md" : ""} ${weg ? "max-md:-translate-y-full" : ""}`}>
-      {/* Announcement bar ("Dicht met kerst"): visible on arrival, folds away once you scroll so it never covers content. */}
-      {mededeling && (
-        <div aria-hidden={solid} className={`grid transition-[grid-template-rows] duration-500 ${solid ? "grid-rows-[0fr]" : "grid-rows-[1fr]"}`}>
-          <div className="overflow-hidden">
-            <p className="bg-[var(--accent)] px-4 py-2.5 text-center text-sm leading-snug text-black">
-              <strong className="font-semibold uppercase tracking-[.12em]">{mededeling.titel}</strong>
-              {mededeling.tekst && <> · {mededeling.tekst}</>}
-            </p>
-          </div>
-        </div>
-      )}
       <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-6 px-4 sm:px-7">
         {/* On the homepage's first phone screen the hero already shows the big logo; this one fades in once you scroll. */}
         <a href={p ? "/" : "#top"} aria-label={p ? "Pommies, naar de homepage" : "Pommies, naar boven"}

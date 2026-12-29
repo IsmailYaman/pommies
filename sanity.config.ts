@@ -38,7 +38,9 @@ export default defineConfig({
             S.divider(),
             S.documentTypeListItem("actie").title("Mededelingen en acties"),
             S.documentTypeListItem("vacature").title("Vacatures"),
-            S.documentTypeListItem("tv").title("Tv's"),
+            S.documentTypeListItem("tv")
+              .title("Tv's")
+              .child(S.documentTypeList("tv").title("Tv's").defaultOrdering([{ field: "nummer", direction: "asc" }])),
             S.divider(),
             S.documentTypeListItem("menuCategorie").title("Menu (uit onesix, alleen lezen)"),
           ]),

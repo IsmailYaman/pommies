@@ -2,9 +2,10 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { euro } from "@/lib/euro";
-import { bouwBlokken, tvLayout, zonderGedeeldeStaart, type Blok, type Regel } from "@/lib/tv";
+import { bouwBlokken, tvLayout, type Blok, type Regel } from "@/lib/tv";
 import { getTv } from "@/sanity/fetch";
 import { Carrousel, type Slide } from "./carrousel";
+import { Passend } from "./passend";
 
 // Menu boards behind the counter (Edge kiosk on the shop pc, landscape, 1080p), read from about 3 metres.
 // Three layouts chosen per tv in Studio: list, photo grid, carousel. Sizes in vh so 1080p and 4K look the same.
@@ -46,11 +47,11 @@ async function Bord({ params }: { params: PageProps<"/tv/[n]">["params"] }) {
       ) : null}
       {(tv?.video || tv?.achtergrond) && <div className="absolute inset-0 bg-black" style={{ opacity: donker / 100 }} />}
 
-      <div className="relative flex h-full flex-col px-[3vw] py-[3vh]">
-        <header className="flex shrink-0 items-end justify-between border-b border-[#f6eedc]/15 pb-[2vh]">
+      <div className="relative flex h-full flex-col px-[3vw] py-[2.5vh]">
+        <header className="flex shrink-0 items-end justify-between border-b border-[#f6eedc]/15 pb-[1.5vh]">
           {/* eslint-disable-next-line @next/next/no-img-element -- static logo */}
-          <img src="/logo.png" alt="Pommies" className="h-[8vh] w-auto" />
-          <p className="text-[2.4vh] font-semibold uppercase tracking-[.16em] text-[#dfb57a]">Bestel ook online · pommies.nl</p>
+          <img src="/logo.png" alt="Pommies" className="h-[6.5vh] w-auto" />
+          <p className="text-[2.1vh] font-semibold uppercase tracking-[.16em] text-[#dfb57a]">Bestel ook online · pommies.nl</p>
         </header>
 
         {!blokken.length ? (
@@ -61,7 +62,7 @@ async function Bord({ params }: { params: PageProps<"/tv/[n]">["params"] }) {
           <Fotos blokken={blokken} />
         ) : weergave === "carrousel" ? (
           <main className="min-h-0 flex-1 pt-[3vh]">
-            <Carrousel titel={blokken[0].titel} slides={slides(blokken)} />
+            <Carrousel titel={blokken[0].titel} slides={slides(blokken)} seconden={tv?.seconden} />
           </main>
         ) : (
           <Lijst blokken={blokken} hoogte={actie ? 68 : 80} />
@@ -69,7 +70,8 @@ async function Bord({ params }: { params: PageProps<"/tv/[n]">["params"] }) {
 
         {actie && (
           <footer className="mt-[2vh] flex h-[10vh] shrink-0 items-center gap-[2vw] rounded-[2vh] bg-[#dfb57a] px-[2.5vw] text-[#0f0d08]">
-            <span className="text-[2.2vh] font-semibold uppercase tracking-[.18em]">{actie.soort === "mededeling" ? "Let op" : "Actie"}</span>
+            {/* The label, unless the title already says it ("Let op" twice). */}
+            {actie.soort !== "mededeling" && <span className="shrink-0 whitespace-nowrap text-[2.2vh] font-semibold uppercase tracking-[.18em]">Actie</span>}
             <span className="font-[family-name:var(--font-kop)] text-[4.4vh] uppercase leading-none">{actie.titel}</span>
             {actie.tekst && <span className="truncate text-[2.8vh]">{actie.tekst}</span>}
           </footer>
@@ -98,9 +100,9 @@ function Lijst({ blokken, hoogte }: { blokken: Blok[]; hoogte: number }) {
     hoogte,
   );
   return (
-    <main className="min-h-0 flex-1 pt-[3vh]" style={{ columnCount: kolommen, columnGap: "3vw", columnFill: "auto", fontSize: `${fontVh}vh` }}>
+    <Passend kolommen={kolommen} fontVh={fontVh}>
       {blokken.map((b) => (
-        <section key={b.key} className="mb-[0.9em]">
+        <section key={b.key} className="mb-[0.7em]">
           <div className="flex break-after-avoid items-end gap-[.5em]">
             <h2 className="flex-1 font-[family-name:var(--font-kop)] text-[1.35em] uppercase leading-[1.25] text-[#dfb57a]">{b.titel}</h2>
             {b.maten && MAATKOP.map((m) => (
@@ -115,14 +117,14 @@ function Lijst({ blokken, hoogte }: { blokken: Blok[]; hoogte: number }) {
           </ul>
         </section>
       ))}
-    </main>
+    </Passend>
   );
 }
 
 function LijstRegel({ r, maten }: { r: Regel; maten: boolean }) {
   const cellen = maten ? [r.prijzen[0], r.prijzen[1], r.prijzen[2]] : [r.prijzen[0]];
   return (
-    <li className="break-inside-avoid leading-[1.45]">
+    <li className="break-inside-avoid leading-[1.36]">
       <div className="flex items-baseline gap-[.5em]">
         <span>{r.naam}</span>
         <span aria-hidden className="mb-[.25em] flex-1 border-b border-dotted border-[#f6eedc]/20" />
@@ -172,13 +174,11 @@ function Fotos({ blokken }: { blokken: Blok[] }) {
 
 function slides(blokken: Blok[]): Slide[] {
   const regels = blokken.flatMap((b) => b.regels);
-  const korte = zonderGedeeldeStaart(regels.map((r) => r.naam));
   return regels.map((r, i) => ({
     key: `${r.key}-${i}`,
-    naam: korte[i],
+    naam: r.naam,
     omschrijving: r.omschrijving,
     prijs: r.prijzen.find((c) => c !== undefined) !== undefined ? `€ ${euro(r.prijzen.find((c) => c !== undefined)!)}` : undefined,
     groot: r.afbeelding && onesixFoto(r.afbeelding, 1000),
-    klein: r.afbeelding && onesixFoto(r.afbeelding, 400),
   }));
 }

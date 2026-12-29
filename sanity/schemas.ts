@@ -277,7 +277,12 @@ export const actie = defineType({
       title: "Tonen op",
       type: "array",
       of: [{ type: "string" }],
-      options: { list: [{ title: "Website", value: "website" }, { title: "Tv's", value: "tv" }], layout: "grid" },
+      options: {
+        list: [
+          { title: "Website", value: "website" },
+          { title: "Tv's (per tv aan of uit te zetten bij de tv zelf)", value: "tv" },
+        ],
+      },
       initialValue: ["website", "tv"],
     }),
     defineField({ name: "tot", title: "Tonen tot en met", type: "date", description: "Leeg = blijft staan" }),
@@ -315,10 +320,19 @@ export const tv = defineType({
         list: [
           { title: "Lijst: namen en prijzen in kolommen", value: "lijst" },
           { title: "Foto's: elk product met foto, naam en prijs", value: "fotos" },
-          { title: "Carrousel: één product groot, wisselt elke 8 seconden, met de lijst ernaast", value: "carrousel" },
+          { title: "Carrousel: één product groot, wisselt steeds, met de lijst ernaast", value: "carrousel" },
         ],
       },
       validation: (r) => r.required(),
+    }),
+    defineField({
+      name: "seconden",
+      title: "Seconden per product",
+      type: "number",
+      initialValue: 8,
+      description: "Hoe lang elk product vooraan staat voordat de volgende komt. Lager = sneller.",
+      hidden: ({ document }) => document?.weergave !== "carrousel",
+      validation: (r) => r.min(3).max(60),
     }),
     defineField({
       name: "blokken",
@@ -414,6 +428,13 @@ export const tv = defineType({
       initialValue: 60,
       description: "Hoe donkerder, hoe beter de tekst leesbaar is. 0 = geen laag.",
       validation: (r) => r.min(0).max(90),
+    }),
+    defineField({
+      name: "meldingen",
+      title: "Mededelingen en acties tonen op deze tv",
+      type: "boolean",
+      initialValue: true,
+      description: "Uit = deze tv toont geen balk onderaan, ook als er een mededeling of actie loopt.",
     }),
   ],
   preview: {

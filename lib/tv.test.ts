@@ -23,7 +23,7 @@ test("long names push towards fewer, wider columns", () => {
   assert.ok(lang.kolommen <= kort.kolommen);
 });
 
-import { bouwBlokken, zonderGedeeldeStaart, type RuwBlok } from "./tv.ts";
+import { bouwBlokken, type RuwBlok } from "./tv.ts";
 
 const p = (naam: string, prijsCenten: number, uitverkocht = false) => ({ naam, prijsCenten, uitverkocht });
 const patat: RuwBlok = {
@@ -57,9 +57,4 @@ test("own block: euros to cents, three prices only when middel or groot is set; 
   ]);
   assert.equal(blokken.length, 1);
   assert.deepEqual(blokken[0].regels.map((r) => r.prijzen), [[150], [undefined, 200, 295]]);
-});
-
-test("shared suffix is dropped only when every name has it", () => {
-  assert.deepEqual(zonderGedeeldeStaart(["Cheesy Combi Deal", "Triple Tower Combi Deal"]), ["Cheesy", "Triple Tower"]);
-  assert.deepEqual(zonderGedeeldeStaart(["Cheesy Combi Deal", "Kipsaté"]), ["Cheesy Combi Deal", "Kipsaté"]);
 });

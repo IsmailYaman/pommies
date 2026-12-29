@@ -110,12 +110,3 @@ export function bouwBlokken(ruw: RuwBlok[] | null | undefined): Blok[] {
   }
   return blokken;
 }
-
-/** Drops a suffix every name shares ("… Combi Deal"), since the heading already says it. */
-export function zonderGedeeldeStaart(namen: string[]): string[] {
-  if (namen.length < 2) return namen;
-  const woorden = namen.map((n) => n.split(/\s+/));
-  let n = 0;
-  while (woorden.every((w) => w.length > n + 1 && w[w.length - 1 - n].toLowerCase() === woorden[0][woorden[0].length - 1 - n].toLowerCase())) n++;
-  return n ? woorden.map((w) => w.slice(0, w.length - n).join(" ")) : namen;
-}
