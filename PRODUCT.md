@@ -30,7 +30,7 @@ The website and the TV menus for Snackbar Pommies, Koningshoek 92295, 3144 BA Ma
 - Ordering happens on onesix (`https://online.byonesix.com/pommies`). The site only links to it.
 - The menu (13 categories, about 110 products, prices, sold-out state) comes from onesix and syncs automatically. The site never edits it.
 - The owner edits everything else in Sanity Studio (`/studio`): texts, opening hours, hero video and photos, announcements, and which categories each TV shows.
-- The TVs run on Google TV sticks with Fully Kiosk Browser and reload every 5 minutes.
+- Three TVs in the shop (left: burgers as a photo grid, middle: list, right: combi deal carousel), driven by one Windows 10 pc behind the counter running Edge in kiosk mode, one window per screen. Pages reload every 5 minutes. Each TV's layout, blocks, background and darkening are chosen in Studio.
 
 ## Capabilities and Constraints
 

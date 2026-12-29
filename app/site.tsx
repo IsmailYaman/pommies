@@ -612,9 +612,7 @@ function Kaart({ menu, intro, uitleg, productUitleg, bestelUrl, reduce }: {
   // Highlight the category crossing a thin band at ~15% of the viewport (high enough for short blocks like Sauzen).
   useEffect(() => {
     const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && setActief(e.target.id)), { rootMargin: "-15% 0px -84% 0px" });
-    // Sold-out categories have no chip, so they never become the active one.
-    menu.filter((c) => !c.producten.length || c.producten.some((p) => !p.uitverkocht))
-      .forEach((c) => { const el = document.getElementById(c._id); if (el) io.observe(el); });
+    menu.forEach((c) => { const el = document.getElementById(c._id); if (el) io.observe(el); });
     return () => io.disconnect();
   }, [menu]);
   // Keep the active chip in view on the swipeable phone bar (horizontal only, never moves the page).
@@ -633,27 +631,22 @@ function Kaart({ menu, intro, uitleg, productUitleg, bestelUrl, reduce }: {
             // eslint-disable-next-line @next/next/no-img-element -- onesix CDN already resizes
             <img src={`${p.afbeelding}?width=128`} srcSet={`${p.afbeelding}?width=128 128w, ${p.afbeelding}?width=256 256w`} sizes="64px"
               alt="" width={64} height={64} loading="lazy" decoding="async"
-              className={`size-full object-contain ${p.uitverkocht ? "opacity-35 grayscale" : ""}`} />
+              className="size-full object-contain" />
           )}
         </span>
       )}
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline gap-3">
-          <span className={`${klein ? "" : "text-lg"} font-medium ${p.uitverkocht ? "text-[var(--soft)] line-through" : ""}`}>{p.naam}</span>
+          <span className={`${klein ? "" : "text-lg"} font-medium`}>{p.naam}</span>
           <span aria-hidden className="mb-1 min-w-4 flex-1 border-b border-dotted border-[var(--line)]" />
-          {p.uitverkocht ? (
-            <span className="text-[13px] font-semibold uppercase tracking-[.12em] text-[var(--soft)]">Uitverkocht</span>
-          ) : p.prijsCenten !== undefined && <span className="shrink-0 tabular-nums">€ {euro(p.prijsCenten)}</span>}
+          {p.prijsCenten !== undefined && <span className="shrink-0 tabular-nums">€ {euro(p.prijsCenten)}</span>}
         </div>
         {productUitleg[p.naam.trim().toLowerCase()] && <p className="mt-0.5 text-pretty text-sm text-[var(--soft)]">{productUitleg[p.naam.trim().toLowerCase()]}</p>}
       </div>
     </div>
   );
-  // Sold-out items sink to the bottom; a category that is sold out entirely folds to one line and loses its chip.
-  const kaart = menu.map((c) => ({ ...c, producten: [...c.producten].sort((a, b) => Number(a.uitverkocht) - Number(b.uitverkocht)) }));
-  const op = (c: SiteData["menu"][number]) => c.producten.length > 0 && c.producten.every((p) => p.uitverkocht);
   const chip = "inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-[13px] font-semibold uppercase tracking-[.1em] transition-colors";
-  const links = kaart.filter((c) => !op(c)).map((c) => (
+  const links = menu.map((c) => (
     <a key={c._id} href={`#${c._id}`} aria-current={actief === c._id || undefined}
       className={`${chip} ${actief === c._id ? "border-[var(--accent)] bg-[var(--accent)] text-black" : "border-[var(--line)] hover:border-[var(--accent)] hover:text-[var(--accent)]"}`}>
       {c.naam}
@@ -676,14 +669,8 @@ function Kaart({ menu, intro, uitleg, productUitleg, bestelUrl, reduce }: {
           <nav ref={balk} aria-label="Menucategorieën" className="flex gap-2 overflow-x-auto px-5 py-2 [mask-image:linear-gradient(to_right,black_82%,transparent)] [scrollbar-width:none]">{links}</nav>
         </div>
         <div className="h-6 md:hidden" />
-        {kaart.map((c, i) => {
+        {menu.map((c, i) => {
           const klein = BIJZAAK.has(c.naam);
-          if (op(c)) return (
-            <div key={c._id} id={c._id} className={i ? "scroll-mt-[88px] pt-14 md:scroll-mt-10" : "scroll-mt-36 md:scroll-mt-24"}>
-              <h3 className="font-[family-name:var(--font-kop)] text-3xl uppercase text-[var(--soft)]">{c.naam}</h3>
-              <p className="mt-2 text-[var(--soft)]">Tijdelijk uitverkocht.</p>
-            </div>
-          );
           // Wide screens: two columns that fill top to bottom, so size steps (klein, middel, groot) stay together.
           // Side orders also go two-up on the full-width small-tablet layout.
           const rij = klein ? "-mb-3 [&>li]:mb-3" : "-mb-4 [&>li]:mb-4"; // negative margin cancels the last row's gap

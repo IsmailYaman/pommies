@@ -114,3 +114,18 @@ Volgende stap: demo bij de klant, daarna Pro en de DNS.
 ## Startprompt voor de nieuwe chat
 
 > Lees `~/Projects/Personal/pommies-website/HANDOFF.md`. Stijl en planning zijn akkoord [of: pas aan]. Er zijn 4 tv's. Schrijf het bouwplan en begin met stap 1 en 2.
+
+
+## Tv-menu's op de pc van de zaak (29-12-2026, branch `tv-menus`)
+
+De klant heeft een eigen pc met drie tv's. Daarom geen sticks en geen Fully Kiosk meer (besluit 5 en 9 vervallen op dat punt).
+
+- Pc: Windows 10, account `display`, 3,5 GB RAM, AMD R-464L. De oude app "DigitalSignage" (C:\Program Files\Digital Signage) had het menu in de code vastgebakken, staat er nog maar start niet meer.
+- `C:\PommiesTV\start.ps1` opent `/tv/1..n` in Edge kiosk, één venster per scherm, van links naar rechts. Start via geplande taak "Pommies TV" bij inloggen, en via de snelkoppeling "Pommies TV starten" op het bureaublad. Uitzetten: `Unregister-ScheduledTask "Pommies TV"`.
+- Edge-achtergrondstart en opstartboost staan uit via beleid (HKLM\SOFTWARE\Policies\Microsoft\Edge). Oude opstartregel: `C:\PommiesTV\edge-autolaunch-backup.txt`.
+- Gemeten met 3 vensters op één scherm: Edge 867 MB, 1,27 GB vrij.
+- SSH (OpenSSH-server) staat aan met de sleutel van Ismails Mac. Uitzetten na oplevering: `Stop-Service sshd; Set-Service sshd -StartupType Disabled`.
+- Nog te testen op locatie: volgorde van de drie schermen; automatisch inloggen na stroomuitval (AutoAdminLogon staat op 0).
+
+Per tv in Studio: weergave (lijst, foto's, carrousel), blokken (onesix-categorie met optioneel "alleen deze producten" plus omschrijving, of een eigen blok met regels en 1-3 prijzen), achtergrondfoto of -video, donkere laag in %.
+Eigen blokken Koffie, Thee, IJs en Frisdrank zijn overgenomen van een foto van het oude bord: prijzen laten controleren door de eigenaar.

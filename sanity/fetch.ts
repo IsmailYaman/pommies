@@ -1,6 +1,7 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { createClient } from "next-sanity";
 import type { Tijd } from "@/lib/open";
+import type { RuwBlok } from "@/lib/tv";
 import { apiVersion, dataset, projectId } from "./env";
 
 const client = createClient({ projectId, dataset, apiVersion, useCdn: true });
@@ -47,14 +48,18 @@ export async function getSite(): Promise<Site> {
       "werkenBijFoto": select(defined(werkenBijFoto.asset) => werkenBijFoto { ${FOTO} })
     },
     "acties": ${actief("website")},
-    "menu": *[_type == "menuCategorie" && inOnesix] | order(volgorde asc) { _id, naam, producten },
+    // Sold-out products are left out, and so is a category with nothing left (site and JSON-LD alike).
+    "menu": *[_type == "menuCategorie" && inOnesix && count(producten[uitverkocht != true]) > 0] | order(volgorde asc) { _id, naam, "producten": producten[uitverkocht != true] },
     "vacatures": *[_type == "vacature" && !(_id in path("drafts.**")) && (!defined(tot) || dateTime(tot + "T23:59:59Z") >= dateTime(now()))] | order(_createdAt asc) { _id, titel, soort, tekst }
   }`);
 }
 
-export type Tv = { tv: { naam?: string; categorieen: (Categorie & { inOnesix: boolean } | null)[] } | null; acties: Actie[] };
+export type Tv = {
+  tv: { naam?: string; weergave?: "lijst" | "fotos" | "carrousel"; donker?: number; achtergrond?: string; video?: string; blokken: RuwBlok[] } | null;
+  acties: Actie[];
+};
 
-/** One tv: its categories in the order chosen in Studio, plus the promotions marked for tv's. */
+/** One tv: its blocks in the order chosen in Studio (with the onesix category inlined), plus the promotions marked for tv's. */
 export async function getTv(nummer: number): Promise<Tv> {
   "use cache";
   cacheLife("minutes");
@@ -62,11 +67,15 @@ export async function getTv(nummer: number): Promise<Tv> {
   return client.fetch(
     `{
       "tv": *[_type == "tv" && nummer == $nummer && !(_id in path("drafts.**"))][0] {
-        naam, "categorieen": coalesce(categorieen[]->{ _id, naam, producten, inOnesix }, [])
+        naam, weergave, donker, "achtergrond": achtergrond.asset->url, "video": achtergrondVideo.asset->url,
+        "blokken": coalesce(blokken[] {
+          _key, _type, titel, notitie,
+          _type == "onesixBlok" => { "categorie": categorie->{ naam, inOnesix, producten }, "alleen": alleen[defined(product)] { product, omschrijving } },
+          _type == "eigenBlok" => { "regels": regels[defined(naam)] { _key, naam, omschrijving, prijs, middel, groot } }
+        }, [])
       },
       "acties": ${actief("tv")}
     }`,
     { nummer },
   );
 }
-

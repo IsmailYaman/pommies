@@ -5,6 +5,7 @@ import { CogIcon } from "@sanity/icons/Cog";
 import { DesktopIcon } from "@sanity/icons/Desktop";
 import { MenuIcon } from "@sanity/icons/Menu";
 import { apiVersion } from "./env";
+import { ProductKeuze } from "./ProductKeuze";
 
 const DAGEN = ["maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag", "zondag"];
 const TIJD = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -306,11 +307,113 @@ export const tv = defineType({
     }),
     defineField({ name: "naam", type: "string", description: "Bijv. 'Links boven de counter'" }),
     defineField({
-      name: "categorieen",
-      title: "Categorieën",
+      name: "weergave",
+      type: "string",
+      initialValue: "lijst",
+      options: {
+        layout: "radio",
+        list: [
+          { title: "Lijst: namen en prijzen in kolommen", value: "lijst" },
+          { title: "Foto's: elk product met foto, naam en prijs", value: "fotos" },
+          { title: "Carrousel: één product groot, wisselt elke 8 seconden, met de lijst ernaast", value: "carrousel" },
+        ],
+      },
+      validation: (r) => r.required(),
+    }),
+    defineField({
+      name: "blokken",
+      title: "Wat staat erop",
+      description: "In deze volgorde. Een onesix-categorie volgt de prijzen en 'uitverkocht' uit onesix. Een eigen blok is voor wat niet in onesix staat, zoals koffie.",
       type: "array",
-      of: [defineArrayMember({ type: "reference", to: [{ type: "menuCategorie" }], weak: true })],
-      validation: (r) => r.required().min(1).unique(),
+      validation: (r) => r.required().min(1),
+      of: [
+        defineArrayMember({
+          type: "object",
+          name: "onesixBlok",
+          title: "Onesix-categorie",
+          icon: MenuIcon,
+          fields: [
+            defineField({ name: "categorie", type: "reference", to: [{ type: "menuCategorie" }], weak: true, validation: (r) => r.required() }),
+            defineField({ name: "titel", type: "string", description: "Leeg = de naam uit onesix" }),
+            defineField({ name: "notitie", type: "string", description: "Kleine regel onder de titel, bijv. 'Aardbei, banaan, chocolade of vanille'" }),
+            defineField({
+              name: "alleen",
+              title: "Alleen deze producten",
+              description: "Leeg = alle producten van de categorie. Kies je er een paar, dan alleen die, in deze volgorde.",
+              type: "array",
+              of: [
+                defineArrayMember({
+                  type: "object",
+                  name: "keuze",
+                  fields: [
+                    defineField({ name: "product", type: "string", components: { input: ProductKeuze }, validation: (r) => r.required() }),
+                    defineField({ name: "omschrijving", type: "string", description: "Bijv. 'Burger, verse friet en een blikje'", validation: (r) => r.max(90) }),
+                  ],
+                  preview: { select: { title: "product", subtitle: "omschrijving" } },
+                }),
+              ],
+            }),
+          ],
+          preview: {
+            select: { titel: "titel", naam: "categorie.naam", alleen: "alleen" },
+            prepare: ({ titel, naam, alleen }) => ({ title: titel || naam || "Kies een categorie", subtitle: `onesix${alleen?.length ? ` · ${alleen.length} gekozen` : " · alle producten"}` }),
+          },
+        }),
+        defineArrayMember({
+          type: "object",
+          name: "eigenBlok",
+          title: "Eigen blok",
+          icon: CaseIcon,
+          fields: [
+            defineField({ name: "titel", type: "string", validation: (r) => r.required() }),
+            defineField({ name: "notitie", type: "string" }),
+            defineField({
+              name: "regels",
+              type: "array",
+              of: [
+                defineArrayMember({
+                  type: "object",
+                  name: "regel",
+                  fields: [
+                    defineField({ name: "naam", type: "string", validation: (r) => r.required() }),
+                    defineField({ name: "omschrijving", type: "string" }),
+                    defineField({ name: "prijs", title: "Prijs (of klein)", type: "number", description: "In euro, bijv. 2.95" }),
+                    defineField({ name: "middel", type: "number", description: "Alleen bij maten" }),
+                    defineField({ name: "groot", type: "number", description: "Alleen bij maten" }),
+                  ],
+                  preview: {
+                    select: { title: "naam", prijs: "prijs", middel: "middel", groot: "groot" },
+                    prepare: ({ title, prijs, middel, groot }) => ({ title, subtitle: [prijs, middel, groot].filter((x) => x != null).map((x) => `€ ${Number(x).toFixed(2)}`).join(" / ") }),
+                  },
+                }),
+              ],
+            }),
+          ],
+          preview: { select: { title: "titel" }, prepare: ({ title }) => ({ title, subtitle: "eigen blok" }) },
+        }),
+      ],
+    }),
+    defineField({
+      name: "achtergrond",
+      title: "Achtergrondfoto",
+      type: "image",
+      options: { hotspot: true },
+      description: "Liggend, minstens 1920×1080. Leeg = zwart.",
+    }),
+    defineField({
+      name: "achtergrondVideo",
+      title: "Achtergrondvideo (in plaats van de foto)",
+      type: "file",
+      options: { accept: "video/mp4,video/webm" },
+      description: "Speelt zonder geluid in een lus. Mp4, 1080p, kort houden: de pc achter de counter is oud.",
+    }),
+    defineField({
+      name: "donker",
+      title: "Donkere laag over de achtergrond (%)",
+      type: "number",
+      initialValue: 60,
+      description: "Hoe donkerder, hoe beter de tekst leesbaar is. 0 = geen laag.",
+      validation: (r) => r.min(0).max(90),
     }),
   ],
   preview: {
