@@ -7,7 +7,7 @@ import { AnimatePresence, MotionConfig, easeInOut, easeOut, motion, useMotionVal
 import { ReactLenis, useLenis } from "lenis/react";
 import { createImageUrlBuilder, type SanityImageSource } from "@sanity/image-url";
 import "lenis/dist/lenis.css";
-import { datumNl, openNu, WEEK, type Tijd } from "@/lib/open";
+import { datumNl, openNu, WEEK, type Afwijking, type Tijd } from "@/lib/open";
 import { euro } from "@/lib/euro";
 import type { Foto, Site as SiteData, Vacature } from "@/sanity/fetch";
 import { dataset, projectId } from "@/sanity/env";
@@ -216,7 +216,7 @@ function useNu() {
 }
 
 /** "Nu open · tot 22:00", in Dutch time; extra closed dates from Studio win over the weekly hours. */
-function OpenBadge({ tijden, dicht }: { tijden: Tijd[]; dicht: string[] }) {
+function OpenBadge({ tijden, dicht }: { tijden: Tijd[]; dicht: Afwijking[] }) {
   const nu = useNu();
   const status = nu && openNu(tijden, nu, dicht);
   if (!status) return null;
@@ -318,12 +318,13 @@ function Melding({ m }: { m: SiteData["acties"][number] }) {
 }
 
 /** Right under the hero: today's hours, where, and a link to the full week. */
-function Snel({ tijden, dicht }: { tijden: Tijd[]; dicht: string[] }) {
+function Snel({ tijden, dicht }: { tijden: Tijd[]; dicht: Afwijking[] }) {
   const nu = useNu();
   const vandaag = nu && new Intl.DateTimeFormat("nl-NL", { timeZone: "Europe/Amsterdam", weekday: "long" }).format(nu);
   const t = tijden.find((x) => x.dag === vandaag);
-  const dichtVandaag = !!nu && dicht.includes(datumNl(nu));
-  const uren = !vandaag ? null : dichtVandaag || !t || t.gesloten || !t.open ? "Vandaag gesloten" : `Vandaag ${t.open} – ${t.dicht}`;
+  const a = nu && dicht.find((x) => x.datum === datumNl(nu)); // a special day wins over the weekly hours
+  const [open, sluit] = a ? [a.open, a.dicht] : t && !t.gesloten ? [t.open, t.dicht] : [];
+  const uren = !vandaag ? null : open && sluit ? `Vandaag ${open} – ${sluit}` : "Vandaag gesloten";
   return (
     <section aria-label="Vandaag" className="border-b border-[var(--line)]">
       <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-x-6 gap-y-1 px-5 py-4 sm:px-8">
@@ -372,7 +373,7 @@ function Nav({ bestelUrl, p, vacatures }: { bestelUrl: string; p: string; vacatu
 }
 
 function Hero({ kop, ondertitel, telefoon, bestelUrl, tijden, dicht, fotos, reduce, video, poster }: {
-  kop: string; ondertitel?: string; telefoon: string; bestelUrl: string; tijden: Tijd[]; dicht: string[]; fotos: Foto[]; reduce: boolean; video: string; poster?: string;
+  kop: string; ondertitel?: string; telefoon: string; bestelUrl: string; tijden: Tijd[]; dicht: Afwijking[]; fotos: Foto[]; reduce: boolean; video: string; poster?: string;
 }) {
   const ref = useRef<HTMLElement>(null);
   // Scroll story (video shrinks into a card, headline moves up) only on tablet and up: on a phone it would
@@ -395,7 +396,7 @@ function Hero({ kop, ondertitel, telefoon, bestelUrl, tijden, dicht, fotos, redu
 }
 
 function HeroLagen({ s, verhaal, reduce, kop, ondertitel, telefoon, bestelUrl, tijden, dicht, fotos, video, poster }: {
-  s: MotionValue<number>; verhaal: boolean; reduce: boolean; kop: string; ondertitel?: string; telefoon: string; bestelUrl: string; tijden: Tijd[]; dicht: string[]; fotos: Foto[];
+  s: MotionValue<number>; verhaal: boolean; reduce: boolean; kop: string; ondertitel?: string; telefoon: string; bestelUrl: string; tijden: Tijd[]; dicht: Afwijking[]; fotos: Foto[];
   video: string; poster: string;
 }) {
   // The card is small by 0.55, so the two side photos (0.3–0.75) fly in around it. A spring on top of the scroll
@@ -735,15 +736,15 @@ function Kaart({ menu, intro, uitleg, productUitleg, bestelUrl, reduce }: {
 }
 
 function Info({ telefoon, adres, tijden, dicht, routeTip, goedOmTeWeten }: {
-  telefoon: string; adres: string; tijden: Tijd[]; dicht: string[]; routeTip?: string; goedOmTeWeten: string[];
+  telefoon: string; adres: string; tijden: Tijd[]; dicht: Afwijking[]; routeTip?: string; goedOmTeWeten: string[];
 }) {
   const kop = "text-[12px] font-semibold uppercase tracking-[.18em] text-[var(--accent)]";
   const dagen = WEEK.map((dag) => tijden.find((t) => t.dag === dag)).filter((t) => t !== undefined);
   const nu = useNu();
   const vandaag = nu && new Intl.DateTimeFormat("nl-NL", { timeZone: "Europe/Amsterdam", weekday: "long" }).format(nu);
-  // Upcoming extra closed days, e.g. "do 25 dec". Noon UTC keeps the date stable in Dutch time.
+  // Upcoming special days, e.g. "do 31 dec 11:30 – 16:00" or "vr 1 jan gesloten". Noon UTC keeps the date stable in Dutch time.
   const kort = new Intl.DateTimeFormat("nl-NL", { timeZone: "Europe/Amsterdam", weekday: "short", day: "numeric", month: "short" });
-  const extraDicht = nu ? dicht.filter((d) => d >= datumNl(nu)).sort().slice(0, 4).map((d) => kort.format(new Date(`${d}T12:00:00Z`))) : [];
+  const afwijkend = nu ? dicht.filter((d) => d.datum >= datumNl(nu)).sort((x, y) => x.datum.localeCompare(y.datum)).slice(0, 4) : [];
   return (
     <section aria-label="Openingstijden en route" className="border-t border-[var(--line)]">
       <div className="mx-auto grid max-w-[1200px] gap-12 px-5 py-[12svh] sm:px-8 md:grid-cols-2">
@@ -764,7 +765,17 @@ function Info({ telefoon, adres, tijden, dicht, routeTip, goedOmTeWeten }: {
           ) : (
             <p className="mt-5 text-lg text-[var(--soft)]">Bel ons voor de actuele openingstijden.</p>
           )}
-          {extraDicht.length > 0 && <p className="mt-4 text-pretty">Extra gesloten: {extraDicht.join(", ")}.</p>}
+          {afwijkend.length > 0 && <>
+            <h3 className="mt-6 font-semibold">Afwijkende tijden</h3>
+            <dl className="mt-2 grid max-w-sm grid-cols-[auto_1fr] gap-x-8 gap-y-2 text-lg">
+              {afwijkend.map((d) => (
+                <div key={d.datum} className="contents">
+                  <dt>{kort.format(new Date(`${d.datum}T12:00:00Z`))}</dt>
+                  <dd className="tabular-nums text-[var(--soft)]">{d.open && d.dicht ? `${d.open} – ${d.dicht}` : "Gesloten"}</dd>
+                </div>
+              ))}
+            </dl>
+          </>}
           {goedOmTeWeten.length > 0 && <>
             <h2 className={`${kop} mt-12`}>Goed om te weten</h2>
             <ul className="mt-5 grid gap-2 text-lg">

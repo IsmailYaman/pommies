@@ -28,12 +28,21 @@ test("closed before opening, after closing and on closed days", () => {
 });
 
 test("closed dates override the weekly hours", () => {
-  const dicht = ["2026-12-19", "2026-12-21"]; // Saturday and Monday
+  const dicht = [{ datum: "2026-12-19" }, { datum: "2026-12-21" }]; // Saturday and Monday
   const op = (iso: string) => openNu(tijden, new Date(iso), dicht);
   assert.deepEqual(op("2026-12-19T13:00:00Z"), { open: false, tekst: "Vrijdag open om 16:00" }); // Sat 14:00, Sun closed, Mon closed date
   assert.deepEqual(op("2026-12-18T23:30:00Z"), { open: true, tekst: "Nu open · tot 01:00" }); // Sat 00:30: Friday's late hours still count
-  assert.deepEqual(openNu(tijden, new Date("2026-12-18T23:30:00Z"), ["2026-12-18"]), { open: false, tekst: "Opent om 12:00" }); // Friday was a closed date
+  assert.deepEqual(openNu(tijden, new Date("2026-12-18T23:30:00Z"), [{ datum: "2026-12-18" }]), { open: false, tekst: "Opent om 12:00" }); // Friday was a closed date
   assert.deepEqual(op("2026-12-18T17:30:00Z"), { open: true, tekst: "Nu open · tot 01:00" }); // other days untouched
+});
+
+test("special hours win over the weekly hours", () => {
+  // Thu 31-12-2026 open 11:30–16:00, Fri 1-1 closed; weekly Friday would be 16:00–01:00.
+  const feest = [{ datum: "2026-12-31", open: "11:30", dicht: "16:00" }, { datum: "2027-01-01" }];
+  const op = (iso: string) => openNu([...tijden, { dag: "donderdag", open: "12:00", dicht: "22:00" }], new Date(iso), feest);
+  assert.deepEqual(op("2026-12-31T10:00:00Z"), { open: false, tekst: "Opent om 11:30" }); // 11:00
+  assert.deepEqual(op("2026-12-31T14:00:00Z"), { open: true, tekst: "Nu open · tot 16:00" }); // 15:00
+  assert.deepEqual(op("2026-12-31T16:00:00Z"), { open: false, tekst: "Zaterdag open om 12:00" }); // 17:00, Friday 1 Jan closed
 });
 
 test("every day closed", () => {

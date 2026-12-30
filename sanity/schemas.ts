@@ -146,8 +146,8 @@ export const settings = defineType({
     }),
     defineField({
       name: "gesloten",
-      title: "Extra dagen dicht",
-      description: "Feestdagen of vakantie. Op deze dagen zegt de site 'gesloten', wat de openingstijden ook zeggen.",
+      title: "Afwijkende dagen",
+      description: "Feestdagen of vakantie. Tijden leeg = die dag dicht. Tijden ingevuld = die dag gelden deze tijden in plaats van de gewone.",
       group: "tijden",
       type: "array",
       of: [
@@ -156,9 +156,17 @@ export const settings = defineType({
           name: "dichtOp",
           fields: [
             defineField({ name: "datum", type: "date", validation: (r) => r.required() }),
-            defineField({ name: "reden", type: "string", description: "Bijv. 'Eerste kerstdag'" }),
+            defineField({ name: "open", title: "Open (uu:mm)", type: "string", description: "Leeg = hele dag dicht", validation: (r) => r.regex(TIJD, { name: "tijd" }) }),
+            defineField({ name: "dicht", title: "Dicht (uu:mm)", type: "string", description: "Leeg = hele dag dicht", validation: (r) => r.regex(TIJD, { name: "tijd" }) }),
+            defineField({ name: "reden", type: "string", description: "Bijv. 'Oudejaarsdag'" }),
           ],
-          preview: { select: { title: "datum", subtitle: "reden" } },
+          preview: {
+            select: { datum: "datum", open: "open", dicht: "dicht", reden: "reden" },
+            prepare: ({ datum, open, dicht, reden }) => ({
+              title: datum,
+              subtitle: [open && dicht ? `${open} – ${dicht}` : "Dicht", reden].filter(Boolean).join(" · "),
+            }),
+          },
         }),
       ],
     }),

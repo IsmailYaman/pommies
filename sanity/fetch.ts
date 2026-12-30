@@ -1,6 +1,6 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { createClient } from "next-sanity";
-import type { Tijd } from "@/lib/open";
+import type { Afwijking, Tijd } from "@/lib/open";
 import type { RuwBlok } from "@/lib/tv";
 import { apiVersion, dataset, projectId } from "./env";
 
@@ -20,7 +20,7 @@ export type Settings = {
   kop?: string; intro?: string; telefoon?: string; adres?: string; bestelUrl?: string; openingstijden?: Tijd[];
   heroVideo?: string; heroPoster?: string; heroFotos?: Foto[]; sfeerfotos?: Foto[]; werkenBij?: string; sollicitatieMail?: string;
   werkenBijFoto?: Foto; facebook?: string; instagram?: string; ondertitel?: string; menuIntro?: string; solliciterenTekst?: string; geenVacatures?: string;
-  slotKop?: string; footerTekst?: string; gesloten?: string[]; routeTip?: string; goedOmTeWeten?: string[]; menuBovenaan?: string[]; menuUitleg?: { id: string; tekst: string }[]; productUitleg?: { product: string; tekst: string }[];
+  slotKop?: string; footerTekst?: string; gesloten?: Afwijking[]; routeTip?: string; goedOmTeWeten?: string[]; menuBovenaan?: string[]; menuUitleg?: { id: string; tekst: string }[]; productUitleg?: { product: string; tekst: string }[];
 };
 export type Site = { settings: Settings | null; acties: Actie[]; menu: Categorie[]; vacatures: Vacature[] };
 
@@ -40,7 +40,7 @@ export async function getSite(): Promise<Site> {
     "settings": *[_id == "settings"][0] {
       kop, intro, telefoon, adres, bestelUrl, openingstijden[] { dag, gesloten, open, dicht }, werkenBij, sollicitatieMail,
       facebook, instagram, ondertitel, menuIntro, solliciterenTekst, geenVacatures, slotKop, footerTekst,
-      "gesloten": gesloten[defined(datum)].datum, routeTip, goedOmTeWeten, "menuBovenaan": menuBovenaan[]._ref,
+      "gesloten": gesloten[defined(datum)] { datum, open, dicht }, routeTip, goedOmTeWeten, "menuBovenaan": menuBovenaan[]._ref,
       "menuUitleg": menuUitleg[defined(categorie) && defined(tekst)] { "id": categorie._ref, tekst },
       "productUitleg": productUitleg[defined(product) && defined(tekst)] { product, tekst },
       "heroVideo": heroVideo.asset->url, "heroPoster": heroPoster.asset->url,
